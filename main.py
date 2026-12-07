@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import requests
 from google import genai
 from google.genai import types
+from google.genai.errors import ServerError, ClientError
 
 # ==============================================================================
 # EDIT YOUR DAILY POSTS HERE (Each item fetches live news & posts to Telegram)
@@ -61,6 +62,14 @@ DAILY_POSTS = [
             "or weekend trip ideas strictly related to Budapest and Hungary."
         ),
     },
+]
+
+# Free-tier models tried in order if the primary model experiences a 503 demand spike
+FALLBACK_MODELS = [
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
 ]
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
@@ -124,12 +133,23 @@ def generate_post(client: genai.Client, title: str, instructions: str, raw_news:
     6. Keep the entire post under 2,500 characters so it reads cleanly on mobile.
     """
 
-    response = client.models.generate_content(
-        model="gemini-4-hydrogen",
-        contents=prompt,
-        config=types.GenerateContentConfig(temperature=0.3),
-    )
-    return response.text.strip()
+    last_error = None
+    for model_name in FALLBACK_MODELS:
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(temperature=0.3),
+                )
+                print(f"   -> Generated with {model_name}")
+                return response.text.strip()
+            except (ServerError, ClientError) as e:
+                last_error = e
+                print(f"   -> {model_name} busy/limited ({e.code}), retrying/switching...")
+                time.sleep(5)
+
+    raise RuntimeError(f"All free-tier models failed. Last error: {last_error}")
 
 
 def send_telegram_message(html_text: str):

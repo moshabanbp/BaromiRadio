@@ -1,5 +1,7 @@
 import os
 import time
+import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import requests
@@ -7,81 +9,125 @@ from google import genai
 from google.genai import types
 
 # ==============================================================================
-# EDIT YOUR DAILY POSTS HERE (Each item becomes 1 separate Telegram post)
+# EDIT YOUR DAILY POSTS HERE (Each item fetches live news & posts to Telegram)
 # ==============================================================================
 DAILY_POSTS = [
     {
         "title": "🇭🇺 Budapest & Hungary Pulse + New Eats",
+        "feeds": [
+            {"query": "Budapest OR Magyarország érdekes", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
+            {"query": "Budapest új étterem OR bisztró OR kávézó nyílt", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
+        ],
         "instructions": (
-            "Search Hungarian and English news from the last 24–48 hours for: "
-            "1) 2–3 interesting, notable, or quirky developments happening in Hungary or Budapest. "
+            "From the headlines below, pick:\n"
+            "1) 2–3 interesting, notable, or quirky developments happening in Hungary or Budapest.\n"
             "2) 1–2 interesting new restaurants, bistros, or cafés that recently opened in Budapest "
-            "(include district/neighborhood and what makes the food or concept special)."
+            "(mention the district/neighborhood if stated in the headline/summary)."
         ),
     },
     {
         "title": "🎭 What's On in Budapest",
+        "feeds": [
+            {"query": "Budapest koncert OR kiállítás OR hétvégi program", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
+            {"query": "Budapest events OR concert OR exhibition weekend", "hl": "en-US", "gl": "US", "ceid": "US:en"},
+        ],
         "instructions": (
-            "Search for the most interesting upcoming cultural events, concerts (especially live/instrumental music), "
-            "exhibitions, pop-ups, and weekend programs in Budapest over the next few days. "
-            "Include dates, venues, and approximate ticket prices in HUF where available."
+            "From the headlines below, select 3–4 of the most interesting upcoming cultural events, "
+            "concerts (especially live/instrumental music), exhibitions, or weekend programs in Budapest. "
+            "Include dates, venues, and any ticket prices mentioned."
         ),
     },
     {
         "title": "🌍 Tehran & Iran in World Media",
+        "feeds": [
+            {"query": "Tehran OR Iran economy OR politics", "hl": "en-US", "gl": "US", "ceid": "US:en"},
+        ],
         "instructions": (
-            "Search international, English, and Persian media from the last 24 hours for the most important "
-            "political, economic, or financial developments concerning Tehran or Iran. "
-            "Summarize 2–3 key stories in simple, clear, jargon-free English so anyone can quickly grasp what happened and why it matters."
+            "From the headlines below, pick the 2–3 most important political, economic, or financial "
+            "developments concerning Tehran or Iran. Summarize each in simple, clear, jargon-free English "
+            "explaining what happened and why it matters."
         ),
     },
     {
         "title": "🔬 Science & ✈️ Hungary Travel Radar",
+        "feeds": [
+            {"query": "scientific breakthrough OR new study discovery", "hl": "en-US", "gl": "US", "ceid": "US:en"},
+            {"query": "Budapest Airport OR repülőtér új járat OR MÁV utazás", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
+        ],
         "instructions": (
-            "Search the web for: "
-            "1) 1–2 fascinating new scientific breakthroughs, counter-intuitive studies, or surprising facts published recently. "
-            "2) 1–2 travel updates, new flight routes from Budapest Airport (BUD), train/road changes, or inspiring weekend trip ideas strictly related to Budapest and Hungary."
+            "From the headlines below, pick:\n"
+            "1) 1–2 fascinating scientific breakthroughs, counter-intuitive studies, or surprising facts.\n"
+            "2) 1–2 travel updates, new flight routes from Budapest Airport (BUD), train/road changes, "
+            "or weekend trip ideas strictly related to Budapest and Hungary."
         ),
     },
 ]
 
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
+BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
 
 
 def is_10am_budapest() -> bool:
-    """Ensures exact 10:00 AM Europe/Budapest execution across winter (CET) and summer (CEST) time."""
+    """Ensures exact 10:00 AM Europe/Budapest execution across winter (CET) and summer (CEST)."""
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-        return True  # Always run immediately when triggered manually
+        return True
     budapest_now = datetime.now(ZoneInfo("Europe/Budapest"))
     return budapest_now.hour == 10
 
 
-def generate_post(client: genai.Client, title: str, instructions: str, date_str: str) -> str:
+def fetch_google_news(feeds: list[dict], max_items_per_feed: int = 12) -> str:
+    """Fetches real-time news headlines and links from Google News RSS for free."""
+    articles = []
+    headers = {"User-Agent": "Mozilla/5.0"}
+
+    for feed in feeds:
+        q = urllib.parse.quote(feed["query"])
+        url = (
+            f"https://news.google.com/rss/search?q={q}+when:2d"
+            f"&hl={feed['hl']}&gl={feed['gl']}&ceid={feed['ceid']}"
+        )
+        try:
+            resp = requests.get(url, headers=headers, timeout=15)
+            resp.raise_for_status()
+            root = ET.fromstring(resp.content)
+            for item in root.findall("./channel/item")[:max_items_per_feed]:
+                title = item.findtext("title", default="").strip()
+                link = item.findtext("link", default="").strip()
+                pub_date = item.findtext("pubDate", default="").strip()
+                if title and link:
+                    articles.append(f"- {title} ({pub_date}) | Link: {link}")
+        except Exception as e:
+            print(f"Warning: feed fetch failed for '{feed['query']}': {e}")
+
+    return "\n".join(articles) if articles else "No recent articles found."
+
+
+def generate_post(client: genai.Client, title: str, instructions: str, raw_news: str, date_str: str) -> str:
     prompt = f"""
     Today's date is {date_str} (Budapest, Hungary).
-    
+
     Task:
     {instructions}
 
+    Raw Recent News Headlines & Links:
+    {raw_news}
+
     Strict Rules:
-    1. Search the live web for real, recent, verifiable stories and translate everything naturally into clear English if the original articles are in Hungarian, Persian, or another language.
-    2. Start the post with this exact header:
+    1. Base your summary strictly on the real headlines provided above—do not invent facts or URLs.
+    2. Translate everything naturally into clear, fluent English (many headlines are in Hungarian).
+    3. Start the post with this exact header:
        <b>{title}</b> — <i>{date_str}</i>
-    3. Write concise, engaging 2–3 sentence summaries per item with bullet points (•).
-    4. Format using ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, and <a href="URL">Source</a>. 
+    4. Write concise, engaging 2–3 sentence summaries per item using bullet points (•), and attach the matching source link at the end of each bullet like: <a href="URL">Read more</a>.
+    5. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, and <a href="URL">text</a>.
        NEVER use Markdown symbols like **, ##, or [text](url).
-    5. Keep the entire post under 2,500 characters so it looks crisp and easy to read on mobile.
+    6. Keep the entire post under 2,500 characters so it reads cleanly on mobile.
     """
 
     response = client.models.generate_content(
-        model="gemini-3.8-flash",
+        model="gemini-4-hydrogen",
         contents=prompt,
-        config=types.GenerateContentConfig(
-            tools=[{"google_search": {}}],
-            temperature=0.3,
-        ),
+        config=types.GenerateContentConfig(temperature=0.3),
     )
     return response.text.strip()
 
@@ -100,6 +146,8 @@ def send_telegram_message(html_text: str):
             },
             timeout=30,
         )
+        if not res.ok:
+            print(f"Telegram API error: {res.text}")
         res.raise_for_status()
 
 
@@ -112,8 +160,9 @@ if __name__ == "__main__":
     today_budapest = datetime.now(ZoneInfo("Europe/Budapest")).strftime("%B %d, %Y")
 
     for index, post in enumerate(DAILY_POSTS, start=1):
-        print(f"[{index}/{len(DAILY_POSTS)}] Generating: {post['title']}...")
-        content = generate_post(client, post["title"], post["instructions"], today_budapest)
+        print(f"[{index}/{len(DAILY_POSTS)}] Fetching & generating: {post['title']}...")
+        raw_news = fetch_google_news(post["feeds"])
+        content = generate_post(client, post["title"], post["instructions"], raw_news, today_budapest)
         send_telegram_message(content)
         print(f"[{index}/{len(DAILY_POSTS)}] Published successfully.")
-        time.sleep(8)  # Gentle pause to stay well within free-tier RPM limits
+        time.sleep(8)

@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -10,61 +11,22 @@ from google.genai import types
 from google.genai.errors import ServerError, ClientError
 
 # ==============================================================================
-# EDIT YOUR DAILY POSTS HERE (Each item fetches live news & posts to Telegram)
+# RSS FEEDS FOR THE 3 NEWS/EVENT CATEGORIES
 # ==============================================================================
-DAILY_POSTS = [
-    {
-        "title": "🇭🇺 Budapest & Hungary Pulse + New Eats",
-        "feeds": [
-            {"query": "Budapest OR Magyarország érdekes", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
-            {"query": "Budapest új étterem OR bisztró OR kávézó nyílt", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
-        ],
-        "instructions": (
-            "From the headlines below, pick:\n"
-            "1) 2–3 interesting, notable, or quirky developments happening in Hungary or Budapest.\n"
-            "2) 1–2 interesting new restaurants, bistros, or cafés that recently opened in Budapest "
-            "(mention the district/neighborhood if stated in the headline/summary)."
-        ),
-    },
-    {
-        "title": "🎭 What's On in Budapest",
-        "feeds": [
-            {"query": "Budapest koncert OR kiállítás OR hétvégi program", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
-            {"query": "Budapest events OR concert OR exhibition weekend", "hl": "en-US", "gl": "US", "ceid": "US:en"},
-        ],
-        "instructions": (
-            "From the headlines below, select 3–4 of the most interesting upcoming cultural events, "
-            "concerts (especially live/instrumental music), exhibitions, or weekend programs in Budapest. "
-            "Include dates, venues, and any ticket prices mentioned."
-        ),
-    },
-    {
-        "title": "🌍 Tehran & Iran in World Media",
-        "feeds": [
-            {"query": "Tehran OR Iran economy OR politics", "hl": "en-US", "gl": "US", "ceid": "US:en"},
-        ],
-        "instructions": (
-            "From the headlines below, pick the 2–3 most important political, economic, or financial "
-            "developments concerning Tehran or Iran. Summarize each in simple, clear, jargon-free English "
-            "explaining what happened and why it matters."
-        ),
-    },
-    {
-        "title": "🔬 Science & ✈️ Hungary Travel Radar",
-        "feeds": [
-            {"query": "scientific breakthrough OR new study discovery", "hl": "en-US", "gl": "US", "ceid": "US:en"},
-            {"query": "Budapest Airport OR repülőtér új járat OR MÁV utazás", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
-        ],
-        "instructions": (
-            "From the headlines below, pick:\n"
-            "1) 1–2 fascinating scientific breakthroughs, counter-intuitive studies, or surprising facts.\n"
-            "2) 1–2 travel updates, new flight routes from Budapest Airport (BUD), train/road changes, "
-            "or weekend trip ideas strictly related to Budapest and Hungary."
-        ),
-    },
-]
+NEWS_FEEDS = {
+    "budapest_news": [
+        {"query": "Budapest OR Magyarország hírek OR érdekes", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
+        {"query": "Hungary OR Budapest news", "hl": "en-US", "gl": "US", "ceid": "US:en"},
+    ],
+    "iran_news": [
+        {"query": "Tehran OR Iran news OR economy OR politics", "hl": "en-US", "gl": "US", "ceid": "US:en"},
+    ],
+    "budapest_events": [
+        {"query": "Budapest koncert OR kiállítás OR program héten", "hl": "hu", "gl": "HU", "ceid": "HU:hu"},
+        {"query": "Budapest concert OR exhibition OR event this week", "hl": "en-US", "gl": "US", "ceid": "US:en"},
+    ],
+}
 
-# Free-tier models tried in order if the primary model experiences a 503 demand spike
 FALLBACK_MODELS = [
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
@@ -85,9 +47,33 @@ def is_10am_budapest() -> bool:
     return budapest_now.hour == 10
 
 
-def fetch_google_news(feeds: list[dict], max_items_per_feed: int = 12) -> str:
-    """Fetches real-time news headlines and links from Google News RSS for free."""
+def resolve_article_preview(google_rss_url: str) -> tuple[str, str | None]:
+    """Resolves Google News redirect to the real article URL and extracts its og:image."""
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    try:
+        resp = requests.get(google_rss_url, headers=headers, timeout=8, allow_redirects=True)
+        final_url = resp.url
+        match = re.search(
+            r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+            resp.text,
+            re.IGNORECASE,
+        ) or re.search(
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
+            resp.text,
+            re.IGNORECASE,
+        )
+        og_image = match.group(1).strip() if match else None
+        if og_image and not og_image.startswith("http"):
+            og_image = None
+        return final_url, og_image
+    except Exception:
+        return google_rss_url, None
+
+
+def fetch_category_news(feeds: list[dict], max_items_per_feed: int = 8) -> tuple[str, list[str]]:
+    """Fetches headlines, resolves real publisher links for Telegram previews, and collects images."""
     articles = []
+    images = []
     headers = {"User-Agent": "Mozilla/5.0"}
 
     for feed in feeds:
@@ -102,36 +88,68 @@ def fetch_google_news(feeds: list[dict], max_items_per_feed: int = 12) -> str:
             root = ET.fromstring(resp.content)
             for item in root.findall("./channel/item")[:max_items_per_feed]:
                 title = item.findtext("title", default="").strip()
-                link = item.findtext("link", default="").strip()
+                rss_link = item.findtext("link", default="").strip()
                 pub_date = item.findtext("pubDate", default="").strip()
-                if title and link:
-                    articles.append(f"- {title} ({pub_date}) | Link: {link}")
+                if title and rss_link:
+                    real_url, img_url = resolve_article_preview(rss_link)
+                    if img_url:
+                        images.append(img_url)
+                    articles.append(f"- {title} ({pub_date}) | Link: {real_url}")
         except Exception as e:
             print(f"Warning: feed fetch failed for '{feed['query']}': {e}")
 
-    return "\n".join(articles) if articles else "No recent articles found."
+    text_block = "\n".join(articles) if articles else "No recent articles found."
+    return text_block, images
 
 
-def generate_post(client: genai.Client, title: str, instructions: str, raw_news: str, date_str: str) -> str:
+def generate_unified_digest(client: genai.Client, news_data: dict[str, str], date_str: str) -> str:
     prompt = f"""
-    Today's date is {date_str} (Budapest, Hungary).
+Today's date is {date_str} (Budapest, Hungary).
+Create ONE well-structured daily Telegram digest containing the exact 5 sections below.
 
-    Task:
-    {instructions}
+=== RAW INPUTS ===
+[BUDAPEST & HUNGARY HEADLINES]
+{news_data['budapest_news']}
 
-    Raw Recent News Headlines & Links:
-    {raw_news}
+[IRAN & TEHRAN HEADLINES]
+{news_data['iran_news']}
 
-    Strict Rules:
-    1. Base your summary strictly on the real headlines provided above—do not invent facts or URLs.
-    2. Translate everything naturally into clear, fluent English (many headlines are in Hungarian).
-    3. Start the post with this exact header:
-       <b>{title}</b> — <i>{date_str}</i>
-    4. Write concise, engaging 2–3 sentence summaries per item using bullet points (•), and attach the matching source link at the end of each bullet like: <a href="URL">Read more</a>.
-    5. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, and <a href="URL">text</a>.
-       NEVER use Markdown symbols like **, ##, or [text](url).
-    6. Keep the entire post under 2,500 characters so it reads cleanly on mobile.
-    """
+[BUDAPEST EVENTS & CONCERTS HEADLINES]
+{news_data['budapest_events']}
+==================
+
+REQUIRED OUTPUT STRUCTURE (Follow this exact order and headings):
+
+<b>☀️ Daily Pulse — {date_str}</b>
+
+<b>1. 🇭🇺 Budapest &amp; Hungary News</b>
+• Pick 2–3 notable or interesting news stories from Hungary/Budapest based strictly on the headlines above.
+• Summarize each in 1–2 clear English sentences with <a href="URL">Read more</a> at the end.
+
+<b>2. 🇮🇷 Irán és Teherán — Hírek (Magyarul)</b>
+• Pick 2–3 important political, economic, or general news items about Iran/Tehran from the headlines above.
+• <b>CRITICAL: Write this entire section in natural, fluent Hungarian!</b>
+• Summarize each item in 1–2 sentences in Hungarian, ending with <a href="URL">Bővebben</a>.
+
+<b>3. 💡 Did You Know? (Fact of the Day)</b>
+• Share 1 genuinely surprising, funny, or fascinating science, history, or nature fact in 2–3 engaging English sentences.
+
+<b>4. 🇮🇷 Elementary Persian (Farsi) Mini-Lesson</b>
+• Create a fresh, practical mini-lesson for an elementary (A1/A2) learner of Persian.
+• Include:
+  - <b>Word / Phrase of the Day:</b> Persian script + phonetic transliteration + English meaning.
+  - <b>Example Sentence:</b> Persian script + transliteration + English translation.
+  - <b>Quick Practice Task:</b> A short 1-question fill-in-the-blank or translation prompt (put the answer inside <code>...</code> or <i>italics</i> at the bottom).
+
+<b>5. 🎶 Budapest Concerts &amp; Events (Next 7 Days)</b>
+• Pick 2–3 interesting concerts, exhibitions, or cultural events happening in Budapest within the next 7 days based on the headlines above. Include the date, venue (if mentioned), and <a href="URL">Details</a>.
+
+STRICT FORMATTING RULES:
+1. Never invent news facts or URLs. Use only the provided URLs for sections 1, 2, and 5.
+2. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, <code>code</code>, and <a href="URL">text</a>.
+3. NEVER use Markdown (**, ##, *, [text](url)). Escape any stray '&' as '&amp;'.
+4. Keep the total length between 2,200 and 3,400 characters so the entire post fits cleanly inside ONE Telegram message.
+"""
 
     last_error = None
     for model_name in FALLBACK_MODELS:
@@ -140,7 +158,7 @@ def generate_post(client: genai.Client, title: str, instructions: str, raw_news:
                 response = client.models.generate_content(
                     model=model_name,
                     contents=prompt,
-                    config=types.GenerateContentConfig(temperature=0.3),
+                    config=types.GenerateContentConfig(temperature=0.4),
                 )
                 print(f"   -> Generated with {model_name}")
                 return response.text.strip()
@@ -152,20 +170,61 @@ def generate_post(client: genai.Client, title: str, instructions: str, raw_news:
     raise RuntimeError(f"All free-tier models failed. Last error: {last_error}")
 
 
-def send_telegram_message(html_text: str):
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    chunks = [html_text[i : i + 4000] for i in range(0, len(html_text), 4000)]
-    for chunk in chunks:
-        res = requests.post(
-            url,
+def split_html_safely(html_text: str, limit: int = 3900) -> list[str]:
+    """Splits long messages at double-newlines so HTML tags are never cut mid-tag."""
+    if len(html_text) <= limit:
+        return [html_text]
+    chunks, current = [], ""
+    for block in html_text.split("\n\n"):
+        if len(current) + len(block) + 2 <= limit:
+            current = f"{current}\n\n{block}" if current else block
+        else:
+            if current:
+                chunks.append(current)
+            current = block
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def send_telegram_digest(html_text: str, hero_image_url: str | None = None):
+    """Sends a hero banner image (if available) + the unified digest with link preview enabled."""
+    # Extract the first real article URL so Telegram renders a rich link preview card
+    first_link_match = re.search(r'<a href="(https?://[^"]+)"', html_text)
+    preview_url = first_link_match.group(1) if first_link_match else None
+
+    # 1. Post the cover image first (Telegram captions max out at 1024 chars, whereas a
+    #    5-category digest is ~2500-3500 chars; sending photo + unified post right below
+    #    keeps the full 5-category post intact in one single message without truncation).
+    if hero_image_url:
+        photo_res = requests.post(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
             json={
                 "chat_id": CHAT_ID,
-                "text": chunk,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
+                "photo": hero_image_url,
+                "caption": "📰 Today's Visual Highlight",
             },
             timeout=30,
         )
+        if not photo_res.ok:
+            print(f"Photo skipped ({photo_res.status_code}): {photo_res.text}")
+
+    # 2. Send the unified 5-category post with link preview enabled
+    msg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    for idx, chunk in enumerate(split_html_safely(html_text)):
+        payload = {
+            "chat_id": CHAT_ID,
+            "text": chunk,
+            "parse_mode": "HTML",
+        }
+        if idx == 0 and preview_url:
+            payload["link_preview_options"] = {
+                "is_disabled": False,
+                "url": preview_url,
+                "prefer_large_media": True,
+                "show_above_text": True,
+            }
+        res = requests.post(msg_url, json=payload, timeout=30)
         if not res.ok:
             print(f"Telegram API error: {res.text}")
         res.raise_for_status()
@@ -179,10 +238,19 @@ if __name__ == "__main__":
     client = genai.Client(api_key=GEMINI_API_KEY)
     today_budapest = datetime.now(ZoneInfo("Europe/Budapest")).strftime("%B %d, %Y")
 
-    for index, post in enumerate(DAILY_POSTS, start=1):
-        print(f"[{index}/{len(DAILY_POSTS)}] Fetching & generating: {post['title']}...")
-        raw_news = fetch_google_news(post["feeds"])
-        content = generate_post(client, post["title"], post["instructions"], raw_news, today_budapest)
-        send_telegram_message(content)
-        print(f"[{index}/{len(DAILY_POSTS)}] Published successfully.")
-        time.sleep(8)
+    print("1/3 Fetching live news & resolving article images...")
+    news_data = {}
+    all_images = []
+    for category, feeds in NEWS_FEEDS.items():
+        text_block, imgs = fetch_category_news(feeds)
+        news_data[category] = text_block
+        all_images.extend(imgs)
+
+    hero_image = all_images[0] if all_images else None
+
+    print("2/3 Generating unified 5-category digest...")
+    digest_html = generate_unified_digest(client, news_data, today_budapest)
+
+    print("3/3 Publishing to Telegram...")
+    send_telegram_digest(digest_html, hero_image)
+    print("Done! Unified daily digest published.")

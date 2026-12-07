@@ -263,10 +263,11 @@ REQUIRED TELEGRAM HTML POST STRUCTURE:
 
 <b>☀️ Daily Pulse — {weekday_str}, {date_str}</b>
 
-<b>1. 🌤️ Budapest Weather &amp; Outfit Guide</b>
-- Summarize today's Budapest forecast (temperature range, sky/rain, wind) in 1–2 crisp sentences.
-- Suggest a stylish, practical women's outfit tailored specifically to today's weather conditions.
-- End this section on its own line with the exact sentence: <i>You look beautiful today Dorti.</i>
+<b>1. 🌤️ Budapesti időjárás és öltözködési tipp</b>
+- <b>CRITICAL: Write this entire Section 1 in natural, warm, fluent Hungarian!</b>
+- Summarize today's Budapest forecast (temperature range in °C, sky/precipitation, wind) in 1–2 crisp Hungarian sentences.
+- Suggest a stylish, practical women's outfit in Hungarian tailored specifically to today's weather conditions.
+- End this section on its own line with the exact Hungarian sentence: <i>Gyönyörű vagy ma, Dorti.</i>
 
 <b>2. 📅 Calendar, Holidays &amp; Name Day</b>
 - <b>Hungarian Name Day (Névnap):</b> State the official Hungarian name day(s) for {date_str}.

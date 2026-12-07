@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import time
@@ -119,10 +120,10 @@ def fetch_category_news(feeds: list[dict], max_items_per_feed: int = 8) -> tuple
     return text_block, images
 
 
-def generate_unified_digest(client: genai.Client, news_data: dict[str, str], date_str: str) -> str:
+def generate_unified_digest(client: genai.Client, news_data: dict[str, str], date_str: str, weekday_str: str) -> tuple[str, dict | None]:
     prompt = f"""
-Today's date is {date_str} (Budapest, Hungary).
-Create ONE well-structured daily Telegram digest containing the exact 5 sections below.
+Today is {weekday_str}, {date_str} (Europe/Budapest timezone).
+Create ONE well-structured daily Telegram digest containing the 6 sections below, PLUS a JSON block at the very end for an interactive Telegram Quiz Poll.
 
 === RAW INPUTS ===
 [BUDAPEST & HUNGARY HEADLINES]
@@ -135,37 +136,52 @@ Create ONE well-structured daily Telegram digest containing the exact 5 sections
 {news_data['budapest_events']}
 ==================
 
-REQUIRED OUTPUT STRUCTURE (Follow this exact order and headings):
+REQUIRED TELEGRAM HTML POST STRUCTURE:
 
-<b>☀️ Daily Pulse — {date_str}</b>
+<b>☀️ Daily Pulse — {weekday_str}, {date_str}</b>
 
-<b>1. 🇭🇺 Budapest &amp; Hungary News</b>
+<b>1. 📅 Calendar, Holidays &amp; Name Day</b>
+• <b>Hungarian Name Day (Névnap):</b> State the official Hungarian name day(s) for {date_str}.
+• <b>Holidays &amp; Special Observances (Hungary, Iran &amp; Turkey):</b> Check whether {date_str} is a public holiday, national day, or notable cultural/observance day in Hungary, Iran (including Solar Hijri calendar observances if applicable), or Turkey. Explain briefly if there is one, or state clearly if it is a regular day across all three countries.
+
+<b>2. 🇭🇺 Budapest &amp; Hungary News</b>
 • Pick 2–3 notable or interesting news stories from Hungary/Budapest based strictly on the headlines above.
 • Summarize each in 1–2 clear English sentences with <a href="URL">Read more</a> at the end.
 
-<b>2. 🇮🇷 Irán és Teherán — Hírek (Magyarul)</b>
+<b>3. 🇮🇷 Irán és Teherán — Hírek (Magyarul)</b>
 • Pick 2–3 important political, economic, or general news items about Iran/Tehran from the headlines above.
 • <b>CRITICAL: Write this entire section in natural, fluent Hungarian!</b>
 • Summarize each item in 1–2 sentences in Hungarian, ending with <a href="URL">Bővebben</a>.
 
-<b>3. 💡 Did You Know? (Fact of the Day)</b>
+<b>4. 💡 Did You Know? (Fact of the Day)</b>
 • Share 1 genuinely surprising, funny, or fascinating science, history, or nature fact in 2–3 engaging English sentences.
 
-<b>4. 🇮🇷 Elementary Persian (Farsi) Mini-Lesson</b>
-• Create a fresh, practical mini-lesson for an elementary (A1/A2) learner of Persian.
-• Include:
-  - <b>Word / Phrase of the Day:</b> Persian script + phonetic transliteration + English meaning.
-  - <b>Example Sentence:</b> Persian script + transliteration + English translation.
-  - <b>Quick Practice Task:</b> A short 1-question fill-in-the-blank or translation prompt (put the answer inside <code>...</code> or <i>italics</i> at the bottom).
+<b>5. 🇮🇷 Pre-Intermediate Persian (A2–B1) Mini-Lesson</b>
+• Teach ONE practical pre-intermediate (A2–B1) Persian concept (e.g., everyday spoken vs. formal structure, useful compound verbs, connectors like «با اینکه» / «هرچند», subjunctive mood «التزامی», or natural conversational expressions). Keep the explanation clear and concise.
+• Include 2 natural example sentences (Persian script + phonetic transliteration + English translation).
+• <b>Practice Questions (Tap blurred text to reveal answers):</b>
+  1) Question 1 (short translation or fill-in-the-blank) — <tg-spoiler>Answer 1</tg-spoiler>
+  2) Question 2 (short translation or fill-in-the-blank) — <tg-spoiler>Answer 2</tg-spoiler>
+  3) Question 3 (short multiple-choice or sentence completion) — <tg-spoiler>Answer 3</tg-spoiler>
+  4) Question 4 (short contextual usage question) — <tg-spoiler>Answer 4</tg-spoiler>
 
-<b>5. 🎶 Budapest Concerts &amp; Events (Next 7 Days)</b>
+<b>6. 🎶 Budapest Concerts &amp; Events (Next 7 Days)</b>
 • Pick 2–3 interesting concerts, exhibitions, or cultural events happening in Budapest within the next 7 days based on the headlines above. Include the date, venue (if mentioned), and <a href="URL">Details</a>.
 
-STRICT FORMATTING RULES:
-1. Never invent news facts or URLs. Use only the provided URLs for sections 1, 2, and 5.
-2. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, <code>code</code>, and <a href="URL">text</a>.
+STRICT FORMATTING RULES FOR THE POST:
+1. Never invent news facts or URLs. Use only the provided URLs for sections 2, 3, and 6.
+2. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, <code>code</code>, <tg-spoiler>spoiler</tg-spoiler>, and <a href="URL">text</a>.
 3. NEVER use Markdown (**, ##, *, [text](url)). Escape any stray '&' as '&amp;'.
-4. Keep the total length between 2,200 and 3,400 characters so the entire post fits cleanly inside ONE Telegram message.
+4. Keep the HTML post under 3,800 characters so it fits cleanly inside ONE Telegram message.
+
+INTERACTIVE QUIZ POLL JSON (APPEND AT THE VERY END):
+After the HTML post, output a separator line `===QUIZ_JSON===` followed by valid JSON for ONE interactive multiple-choice quiz question testing today's Persian lesson:
+{{
+  "question": "Short question under 250 chars (include Persian script + transliteration)",
+  "options": ["Option A", "Option B", "Option C", "Option D"],
+  "correct_option_id": 0,
+  "explanation": "Brief 1-sentence explanation under 180 chars"
+}}
 """
 
     last_error = None
@@ -178,7 +194,18 @@ STRICT FORMATTING RULES:
                     config=types.GenerateContentConfig(temperature=0.4),
                 )
                 print(f"   -> Generated with {model_name}")
-                return response.text.strip()
+                raw_text = response.text.strip()
+
+                if "===QUIZ_JSON===" in raw_text:
+                    html_part, json_part = raw_text.split("===QUIZ_JSON===", 1)
+                    json_clean = re.sub(r"^```json\s*|\s*```$", "", json_part.strip(), flags=re.MULTILINE).strip()
+                    try:
+                        quiz_data = json.loads(json_clean)
+                    except json.JSONDecodeError:
+                        quiz_data = None
+                    return html_part.strip(), quiz_data
+
+                return raw_text, None
             except (ServerError, ClientError) as e:
                 last_error = e
                 print(f"   -> {model_name} busy/limited ({e.code}), retrying/switching...")
@@ -187,7 +214,7 @@ STRICT FORMATTING RULES:
     raise RuntimeError(f"All free-tier models failed. Last error: {last_error}")
 
 
-def split_html_safely(html_text: str, limit: int = 3900) -> list[str]:
+def split_html_safely(html_text: str, limit: int = 3950) -> list[str]:
     """Splits long messages at double-newlines so HTML tags are never cut mid-tag."""
     if len(html_text) <= limit:
         return [html_text]
@@ -204,12 +231,13 @@ def split_html_safely(html_text: str, limit: int = 3900) -> list[str]:
     return chunks
 
 
-def send_telegram_digest(html_text: str, hero_image_url: str | None = None):
-    """Sends a hero banner image (if available) + the unified digest with automatic retries."""
+def send_telegram_digest(html_text: str, hero_image_url: str | None = None, quiz_data: dict | None = None):
+    """Sends cover image (optional), unified 6-section digest, and interactive Persian quiz poll."""
     session = get_retry_session()
     first_link_match = re.search(r'<a href="(https?://[^"]+)"', html_text)
     preview_url = first_link_match.group(1) if first_link_match else None
 
+    # 1. Optional cover image
     if hero_image_url:
         try:
             photo_res = session.post(
@@ -226,6 +254,7 @@ def send_telegram_digest(html_text: str, hero_image_url: str | None = None):
         except requests.RequestException as e:
             print(f"Photo upload failed after retries, continuing to main digest: {e}")
 
+    # 2. Main unified 6-section post
     msg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     for idx, chunk in enumerate(split_html_safely(html_text)):
         payload = {
@@ -245,6 +274,30 @@ def send_telegram_digest(html_text: str, hero_image_url: str | None = None):
             print(f"Telegram API error: {res.text}")
         res.raise_for_status()
 
+    # 3. Native interactive Telegram Quiz Poll for the Persian lesson
+    if quiz_data and isinstance(quiz_data.get("options"), list) and len(quiz_data["options"]) >= 2:
+        try:
+            poll_payload = {
+                "chat_id": CHAT_ID,
+                "question": str(quiz_data["question"])[:295],
+                "options": [str(opt)[:95] for opt in quiz_data["options"][:4]],
+                "type": "quiz",
+                "correct_option_id": int(quiz_data.get("correct_option_id", 0)),
+                "is_anonymous": True,
+            }
+            if quiz_data.get("explanation"):
+                poll_payload["explanation"] = str(quiz_data["explanation"])[:195]
+
+            poll_res = session.post(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/sendPoll",
+                json=poll_payload,
+                timeout=30,
+            )
+            if not poll_res.ok:
+                print(f"Quiz poll skipped ({poll_res.status_code}): {poll_res.text}")
+        except Exception as e:
+            print(f"Quiz poll error: {e}")
+
 
 if __name__ == "__main__":
     if not is_10am_budapest():
@@ -252,7 +305,9 @@ if __name__ == "__main__":
         raise SystemExit(0)
 
     client = genai.Client(api_key=GEMINI_API_KEY)
-    today_budapest = datetime.now(ZoneInfo("Europe/Budapest")).strftime("%B %d, %Y")
+    now_budapest = datetime.now(ZoneInfo("Europe/Budapest"))
+    today_str = now_budapest.strftime("%B %d, %Y")
+    weekday_str = now_budapest.strftime("%A")
 
     print("1/3 Fetching live news & resolving article images...")
     news_data = {}
@@ -264,9 +319,9 @@ if __name__ == "__main__":
 
     hero_image = all_images[0] if all_images else None
 
-    print("2/3 Generating unified 5-category digest...")
-    digest_html = generate_unified_digest(client, news_data, today_budapest)
+    print("2/3 Generating unified 6-section digest + Persian quiz...")
+    digest_html, quiz_data = generate_unified_digest(client, news_data, today_str, weekday_str)
 
     print("3/3 Publishing to Telegram...")
-    send_telegram_digest(digest_html, hero_image)
-    print("Done! Unified daily digest published.")
+    send_telegram_digest(digest_html, hero_image, quiz_data)
+    print("Done! Unified daily digest + interactive quiz published.")

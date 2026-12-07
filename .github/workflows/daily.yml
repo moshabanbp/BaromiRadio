@@ -2,10 +2,13 @@ name: Daily Budapest & World Telegram Channel
 
 on:
   schedule:
-    # Triggers at 08:00 UTC (10:00 CEST summer) and 09:00 UTC (10:00 CET winter);
-    # main.py verifies exact 10:00 AM Europe/Budapest time before posting.
-    - cron: "0 8,9 * * *"
+    # Triggers at 06:00 UTC (08:00 CEST summer) and 07:00 UTC (08:00 CET winter);
+    # main.py verifies exact 8:00 AM Europe/Budapest time before posting.
+    - cron: "0 6,7 * * *"
   workflow_dispatch: # Allows manual testing anytime from the GitHub Actions tab
+
+permissions:
+  contents: write # Allows saving persian_state.json for tomorrow's quiz
 
 jobs:
   publish:
@@ -27,3 +30,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python main.py
+
+      - name: Save today's Persian lesson for tomorrow's quiz
+        run: |
+          if [ -f persian_state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add persian_state.json
+            git diff --staged --quiet || git commit -m "chore: save daily Persian lesson for tomorrow's quiz"
+            git push
+          fi

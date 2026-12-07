@@ -31,11 +31,14 @@ NEWS_FEEDS = {
     ],
 }
 
+# Ordered from newest to proven high-availability fallbacks
 FALLBACK_MODELS = [
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
 ]
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
@@ -67,7 +70,12 @@ def is_10am_budapest() -> bool:
 
 def resolve_article_preview(google_rss_url: str) -> tuple[str, str | None]:
     """Resolves Google News redirect to the real article URL and extracts its og:image."""
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
     try:
         resp = requests.get(google_rss_url, headers=headers, timeout=8, allow_redirects=True)
         final_url = resp.url
@@ -88,11 +96,16 @@ def resolve_article_preview(google_rss_url: str) -> tuple[str, str | None]:
         return google_rss_url, None
 
 
-def fetch_category_news(feeds: list[dict], max_items_per_feed: int = 8) -> tuple[str, list[str]]:
-    """Fetches headlines, resolves real publisher links for Telegram previews, and collects images."""
+def fetch_category_news(feeds: list[dict], max_items_per_feed: int = 5) -> tuple[str, list[str]]:
+    """Fetches headlines gently to avoid 429 rate limits and resolves top article previews."""
     articles = []
     images = []
-    headers = {"User-Agent": "Mozilla/5.0"}
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
 
     for feed in feeds:
         q = urllib.parse.quote(feed["query"])
@@ -104,23 +117,32 @@ def fetch_category_news(feeds: list[dict], max_items_per_feed: int = 8) -> tuple
             resp = requests.get(url, headers=headers, timeout=15)
             resp.raise_for_status()
             root = ET.fromstring(resp.content)
-            for item in root.findall("./channel/item")[:max_items_per_feed]:
+            items = root.findall("./channel/item")[:max_items_per_feed]
+            for idx, item in enumerate(items):
                 title = item.findtext("title", default="").strip()
                 rss_link = item.findtext("link", default="").strip()
                 pub_date = item.findtext("pubDate", default="").strip()
                 if title and rss_link:
-                    real_url, img_url = resolve_article_preview(rss_link)
-                    if img_url:
-                        images.append(img_url)
+                    # Resolve real URL + cover image for top 3 items per feed to stay well below rate limits
+                    if idx < 3:
+                        real_url, img_url = resolve_article_preview(rss_link)
+                        if img_url:
+                            images.append(img_url)
+                        time.sleep(0.4)
+                    else:
+                        real_url = rss_link
                     articles.append(f"- {title} ({pub_date}) | Link: {real_url}")
         except Exception as e:
             print(f"Warning: feed fetch failed for '{feed['query']}': {e}")
+        time.sleep(1.5)  # Polite pause between Google News RSS queries
 
     text_block = "\n".join(articles) if articles else "No recent articles found."
     return text_block, images
 
 
-def generate_unified_digest(client: genai.Client, news_data: dict[str, str], date_str: str, weekday_str: str) -> tuple[str, dict | None]:
+def generate_unified_digest(
+    client: genai.Client, news_data: dict[str, str], date_str: str, weekday_str: str
+) -> tuple[str, dict | None]:
     prompt = f"""
 Today is {weekday_str}, {date_str} (Europe/Budapest timezone).
 Create ONE well-structured daily Telegram digest containing the 6 sections below, PLUS a JSON block at the very end for an interactive Telegram Quiz Poll.
@@ -168,7 +190,7 @@ REQUIRED TELEGRAM HTML POST STRUCTURE:
 <b>6. 🎶 Budapest Concerts &amp; Events (Next 7 Days)</b>
 • Pick 2–3 interesting concerts, exhibitions, or cultural events happening in Budapest within the next 7 days based on the headlines above. Include the date, venue (if mentioned), and <a href="URL">Details</a>.
 
-STRICT FORMATTING RULES FOR THE POST:
+STRICT FORMATTING RULES:
 1. Never invent news facts or URLs. Use only the provided URLs for sections 2, 3, and 6.
 2. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, <code>code</code>, <tg-spoiler>spoiler</tg-spoiler>, and <a href="URL">text</a>.
 3. NEVER use Markdown (**, ##, *, [text](url)). Escape any stray '&' as '&amp;'.
@@ -185,20 +207,24 @@ After the HTML post, output a separator line `===QUIZ_JSON===` followed by valid
 """
 
     last_error = None
-    for model_name in FALLBACK_MODELS:
-        for attempt in range(2):
+    pass_backoffs = [5, 15, 30]  # Multi-pass backoff to ride out temporary 503 capacity spikes
+
+    for pass_num, wait_sec in enumerate(pass_backoffs, start=1):
+        for model_name in FALLBACK_MODELS:
             try:
                 response = client.models.generate_content(
                     model=model_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.4),
                 )
-                print(f"   -> Generated with {model_name}")
+                print(f"   -> Generated with {model_name} (pass {pass_num})")
                 raw_text = response.text.strip()
 
                 if "===QUIZ_JSON===" in raw_text:
                     html_part, json_part = raw_text.split("===QUIZ_JSON===", 1)
-                    json_clean = re.sub(r"^```json\s*|\s*```$", "", json_part.strip(), flags=re.MULTILINE).strip()
+                    json_clean = re.sub(
+                        r"^```json\s*|\s*```$", "", json_part.strip(), flags=re.MULTILINE
+                    ).strip()
                     try:
                         quiz_data = json.loads(json_clean)
                     except json.JSONDecodeError:
@@ -208,10 +234,15 @@ After the HTML post, output a separator line `===QUIZ_JSON===` followed by valid
                 return raw_text, None
             except (ServerError, ClientError) as e:
                 last_error = e
-                print(f"   -> {model_name} busy/limited ({e.code}), retrying/switching...")
-                time.sleep(5)
+                code = getattr(e, "code", "error")
+                print(f"   -> [Pass {pass_num}] {model_name} busy/limited ({code}), switching...")
+                time.sleep(3)
 
-    raise RuntimeError(f"All free-tier models failed. Last error: {last_error}")
+        if pass_num < len(pass_backoffs):
+            print(f"   -> All models busy on pass {pass_num}; cooling down {wait_sec}s before pass {pass_num + 1}...")
+            time.sleep(wait_sec)
+
+    raise RuntimeError(f"All models failed after {len(pass_backoffs)} passes. Last error: {last_error}")
 
 
 def split_html_safely(html_text: str, limit: int = 3950) -> list[str]:
@@ -237,7 +268,6 @@ def send_telegram_digest(html_text: str, hero_image_url: str | None = None, quiz
     first_link_match = re.search(r'<a href="(https?://[^"]+)"', html_text)
     preview_url = first_link_match.group(1) if first_link_match else None
 
-    # 1. Optional cover image
     if hero_image_url:
         try:
             photo_res = session.post(
@@ -254,7 +284,6 @@ def send_telegram_digest(html_text: str, hero_image_url: str | None = None, quiz
         except requests.RequestException as e:
             print(f"Photo upload failed after retries, continuing to main digest: {e}")
 
-    # 2. Main unified 6-section post
     msg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     for idx, chunk in enumerate(split_html_safely(html_text)):
         payload = {
@@ -274,7 +303,6 @@ def send_telegram_digest(html_text: str, hero_image_url: str | None = None, quiz
             print(f"Telegram API error: {res.text}")
         res.raise_for_status()
 
-    # 3. Native interactive Telegram Quiz Poll for the Persian lesson
     if quiz_data and isinstance(quiz_data.get("options"), list) and len(quiz_data["options"]) >= 2:
         try:
             poll_payload = {

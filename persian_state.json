@@ -1,10 +1,11 @@
 {
-  "date": "December 07, 2026",
+  "date": "December 08, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing Obligation with «باید» (Bāyad) + Subjunctive (التزامی)",
-    "summary": "Used to express 'must', 'should', or 'have to'. Structure: «باید» + present subjunctive (prefix 'be-' + present stem + personal endings). Examples: 1) «من باید زودتر برم خونه» (Man bāyad zudtar beram khune - I must go home earlier). 2) «تو باید این کتاب رو بخونی» (To bāyad in ketāb ro bekhuni - You should read this book)."
+    "topic": "Expressing Contrast with «با اینکه» (bā in-ke - although)",
+    "summary": "Used to express 'although' or 'even though'. Structure: «با اینکه» + clause. Examples: 1) «با اینکه خسته‌ام، کار می‌کنم.» (Bā in-ke khaste-am, kār mikonam - Although I am tired, I am working). 2) «با اینکه هوا سرد بود، بیرون رفتیم.» (Bā in-ke havā sard bud, birun raftim - Even though the weather was cold, we went outside)."
   },
   "covered_topics": [
-    "Expressing Obligation with «باید» (Bāyad) + Subjunctive (التزامی)"
+    "Expressing Obligation with «باید» (Bāyad) + Subjunctive (التزامی)",
+    "Expressing Contrast with «با اینکه» (bā in-ke - although)"
   ]
 }

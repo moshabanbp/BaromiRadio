@@ -32,7 +32,6 @@ NEWS_FEEDS = {
     ],
 }
 
-# Active Gemini models ordered from fastest/primary to proven high-availability fallbacks
 FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
     "gemini-3-flash",
@@ -114,19 +113,12 @@ def fetch_budapest_weather() -> str:
         )
     except Exception as e:
         print(f"Warning: weather fetch failed: {e}")
-        return "Weather data temporarily unavailable — base outfit advice on typical seasonal Budapest weather for today's date."
+        return """Weather data temporarily unavailable — base outfit advice on typical seasonal Budapest weather for today's date."""
 
 
 def generate_outfit_preview(client: genai.Client, weather_info: str, date_str: str) -> bytes | None:
     """Generates a realistic women's semi-casual office outfit preview matched to today's Budapest weather."""
-    outfit_prompt = (
-        f"Editorial street-style fashion lookbook photograph of a stylish European woman wearing a chic "
-        f"semi-casual office outfit tailored specifically for today's Budapest weather on {date_str}: {weather_info}. "
-        f"Smart-casual workplace attire (such as tailored trousers or midi skirt, knitwear or blouse, "
-        f"weather-appropriate blazer, trench coat, or wool coat, leather ankle boots or loafers, structured handbag, "
-        f"and umbrella only if precipitation is likely). Full-body natural daylight portrait on a clean, understated "
-        f"European city street background in Budapest, crisp editorial photography, no text or watermarks."
-    )
+    outfit_prompt = f"""Editorial street-style fashion lookbook photograph of a stylish European woman wearing a chic semi-casual office outfit tailored specifically for today's Budapest weather on {date_str}: {weather_info}. Smart-casual workplace attire (such as tailored trousers or midi skirt, knitwear or blouse, weather-appropriate blazer, trench coat, or wool coat, leather ankle boots or loafers, structured handbag, and umbrella only if precipitation is likely). Full-body natural daylight portrait on a clean, understated European city street background in Budapest, crisp editorial photography, no text or watermarks."""
 
     # 1. Try Imagen 3 first
     try:
@@ -251,11 +243,265 @@ Topic: {yesterday_lesson.get('topic', '')}
 Summary & Examples Taught Yesterday:
 {yesterday_lesson.get('summary', '')}
 """
-        quiz_instruction = (
-            "Generate 4 practice questions (and the Telegram Quiz Poll at the end) that strictly test "
-            "<b>YESTERDAY'S PERSIAN LESSON</b> shown above! Do NOT test today's new lesson yet—today's new lesson will be tested tomorrow."
-        )
+        quiz_instruction = """Generate 4 practice questions (and the Telegram Quiz Poll at the end) that strictly test <b>YESTERDAY'S PERSIAN LESSON</b> shown above! Do NOT test today's new lesson yet—today's new lesson will be tested tomorrow."""
     else:
         yesterday_block = "[NO PREVIOUS LESSON SAVED YET — FIRST DAY RUN]"
-        quiz_instruction = (
-            "Since this is Day 1 (no previous lesson saved yet),
+        quiz_instruction = """Since this is Day 1 (no previous lesson saved yet), test a foundational A2–B1 everyday Persian expression in the 4 practice questions and Telegram Quiz Poll, while introducing today's new lesson to be tested tomorrow."""
+
+    prompt = f"""
+Today is {weekday_str}, {date_str} (Europe/Budapest timezone).
+Create ONE well-structured daily Telegram digest containing the 7 sections below, PLUS a JSON block at the very end for the interactive Telegram Quiz Poll and saving today's Persian lesson for tomorrow.
+
+=== RAW INPUTS ===
+[TODAY'S BUDAPEST WEATHER FORECAST]
+{weather_info}
+
+[BUDAPEST & HUNGARY HEADLINES]
+{news_data['budapest_news']}
+
+[IRAN & TEHRAN HEADLINES]
+{news_data['iran_news']}
+
+[BUDAPEST EVENTS & CONCERTS HEADLINES]
+{news_data['budapest_events']}
+
+{yesterday_block}
+
+[ALREADY COVERED PERSIAN TOPICS (DO NOT REPEAT)]
+{", ".join(covered_topics[-25:]) if covered_topics else "None yet"}
+==================
+
+REQUIRED TELEGRAM HTML POST STRUCTURE:
+
+<b>☀️ Daily Pulse — {weekday_str}, {date_str}</b>
+
+<b>1. 🌤️ Budapesti időjárás és öltözködési tipp</b>
+- <b>CRITICAL: Write this entire Section 1 in natural, warm, fluent Hungarian!</b>
+- Summarize today's Budapest forecast (temperature range in °C, sky/precipitation, wind) in 1–2 crisp Hungarian sentences.
+- Suggest a stylish, practical women's semi-casual office outfit in Hungarian tailored specifically to today's weather conditions (matching the generated outfit preview photo).
+- End this section on its own line with the exact Hungarian sentence: <i>Gyönyörű vagy ma, Dorti.</i>
+
+<b>2. 📅 Calendar, Holidays &amp; Name Day</b>
+- <b>Hungarian Name Day (Névnap):</b> State the official Hungarian name day(s) for {date_str}.
+- <b>Holidays &amp; Special Observances (Hungary, Iran &amp; Turkey):</b> Check whether {date_str} is a public holiday, national day, or notable cultural/observance day in Hungary, Iran (including Solar Hijri calendar observances if applicable), or Turkey. Explain briefly if there is one, or state clearly if it is a regular day across all three countries.
+
+<b>3. 🇭🇺 Budapest &amp; Hungary News</b>
+- Pick 2–3 notable or interesting news stories from Hungary/Budapest based strictly on the headlines above.
+- Summarize each in 1–2 clear English sentences with <a href="URL">Read more</a> at the end.
+
+<b>4. 🇮🇷 Irán és Teherán — Hírek (Magyarul)</b>
+- Pick 2–3 important political, economic, or general news items about Iran/Tehran from the headlines above.
+- <b>CRITICAL: Write this entire section in natural, fluent Hungarian!</b>
+- Summarize each item in 1–2 sentences in Hungarian, ending with <a href="URL">Bővebben</a>.
+
+<b>5. 💡 Did You Know? (Fact of the Day)</b>
+- Share 1 genuinely surprising, funny, or fascinating science, history, or nature fact in 2–3 engaging English sentences.
+
+<b>6. 🇮🇷 Pre-Intermediate Persian (A2–B1): Today's Lesson &amp; Yesterday's Quiz</b>
+- <b>Part A — Today's New Lesson (To be tested tomorrow!):</b> Teach ONE new practical pre-intermediate (A2–B1) Persian concept not in the covered list (e.g., everyday spoken vs. formal structure, useful compound verbs, connectors like «با اینکه» / «هرچند», subjunctive mood «التزامی», or natural conversational expressions). Keep the explanation clear and concise, with 2 natural example sentences (Persian script + phonetic transliteration + English translation).
+- <b>Part B — Quiz on Yesterday's Lesson (Tap blurred text to reveal answers):</b>
+  {quiz_instruction}
+  1) Question 1 — <tg-spoiler>Answer 1</tg-spoiler>
+  2) Question 2 — <tg-spoiler>Answer 2</tg-spoiler>
+  3) Question 3 — <tg-spoiler>Answer 3</tg-spoiler>
+  4) Question 4 — <tg-spoiler>Answer 4</tg-spoiler>
+
+<b>7. 🎶 Budapest Concerts &amp; Events (Next 7 Days)</b>
+- Pick 2–3 interesting concerts, exhibitions, or cultural events happening in Budapest within the next 7 days based on the headlines above. Include the date, venue (if mentioned), and <a href="URL">Details</a>.
+
+STRICT FORMATTING RULES:
+1. Never invent news facts or URLs. Use only the provided URLs for sections 3, 4, and 7.
+2. Use ONLY Telegram-safe HTML tags: <b>bold</b>, <i>italic</i>, <code>code</code>, <tg-spoiler>spoiler</tg-spoiler>, and <a href="URL">text</a>.
+3. NEVER use Markdown (**, ##, *, [text](url)). Escape any stray '&' as '&amp;'.
+4. Keep the HTML post concise (around 3,500–3,900 characters) so every section is crisp and easy to read.
+
+METADATA JSON (APPEND AT THE VERY END):
+After the HTML post, output a separator line `===QUIZ_JSON===` followed by valid JSON containing BOTH the interactive Telegram Quiz Poll (testing YESTERDAY'S lesson) AND today's new Persian lesson (saved for tomorrow's quiz).
+CRITICAL FOR POLL RANDOMIZATION: Put ONLY the single right answer in "correct_answer" and put 3 plausible wrong answers in "distractors" (do NOT include the right answer inside "distractors"):
+{{
+  "poll": {{
+    "question": "Short question under 250 chars testing YESTERDAY'S lesson (include Persian script + transliteration)",
+    "correct_answer": "The single right option under 95 chars",
+    "distractors": ["Wrong option 1", "Wrong option 2", "Wrong option 3"],
+    "explanation": "Brief 1-sentence explanation under 180 chars"
+  }},
+  "today_lesson": {{
+    "topic": "Short title of today's new Persian lesson",
+    "summary": "Concise summary of the rule, key vocabulary, and both example sentences taught today so tomorrow's run can quiz on it accurately."
+  }}
+}}
+"""
+
+    last_error = None
+    pass_backoffs = [5, 15, 30, 45]
+
+    for pass_num, wait_sec in enumerate(pass_backoffs, start=1):
+        for model_name in FALLBACK_MODELS:
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(temperature=0.4),
+                )
+                print(f"   -> Generated with {model_name} (pass {pass_num})")
+                raw_text = response.text.strip()
+
+                if "===QUIZ_JSON===" in raw_text:
+                    html_part, json_part = raw_text.split("===QUIZ_JSON===", 1)
+                    json_clean = re.sub(
+                        r"^```json\s*|\s*```$", "", json_part.strip(), flags=re.MULTILINE
+                    ).strip()
+                    try:
+                        parsed = json.loads(json_clean)
+                        poll_data = parsed.get("poll")
+                        today_lesson = parsed.get("today_lesson")
+                        return html_part.strip(), poll_data, today_lesson
+                    except json.JSONDecodeError:
+                        return html_part.strip(), None, None
+
+                return raw_text, None, None
+            except (ServerError, ClientError) as e:
+                last_error = e
+                code = getattr(e, "code", "error")
+                print(f"   -> [Pass {pass_num}] {model_name} unavailable ({code}), waiting {wait_sec}s...")
+                time.sleep(wait_sec)
+
+    raise RuntimeError(f"All models failed after {len(pass_backoffs)} passes. Last error: {last_error}")
+
+
+def split_html_safely(html_text: str, limit: int = 3950) -> list[str]:
+    """Splits long messages at double-newlines so HTML tags are never cut mid-tag."""
+    if len(html_text) <= limit:
+        return [html_text]
+    chunks, current = [], ""
+    for block in html_text.split("\n\n"):
+        if len(current) + len(block) + 2 <= limit:
+            current = f"{current}\n\n{block}" if current else block
+        else:
+            if current:
+                chunks.append(current)
+            current = block
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def send_telegram_digest(html_text: str, outfit_image_bytes: bytes | None = None, quiz_data: dict | None = None):
+    """Sends weather-matched outfit photo, unified 7-section digest, and shuffled Persian quiz poll."""
+    session = get_retry_session()
+
+    if outfit_image_bytes:
+        try:
+            photo_res = session.post(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
+                data={
+                    "chat_id": CHAT_ID,
+                    "caption": "👗 Mai szett-inspiráció (Budapesti időjáráshoz igazítva)",
+                },
+                files={"photo": ("outfit_preview.jpg", outfit_image_bytes, "image/jpeg")},
+                timeout=30,
+            )
+            if not photo_res.ok:
+                print(f"Outfit photo skipped ({photo_res.status_code}): {photo_res.text}")
+        except requests.RequestException as e:
+            print(f"Outfit photo upload failed after retries, continuing to main digest: {e}")
+
+    msg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    for chunk in split_html_safely(html_text):
+        payload = {
+            "chat_id": CHAT_ID,
+            "text": chunk,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        res = session.post(msg_url, json=payload, timeout=30)
+        if not res.ok:
+            print(f"Telegram API error: {res.text}")
+        res.raise_for_status()
+
+    if quiz_data:
+        try:
+            if quiz_data.get("correct_answer") and isinstance(quiz_data.get("distractors"), list):
+                correct = str(quiz_data["correct_answer"]).strip()[:95]
+                distractors = [
+                    str(d).strip()[:95]
+                    for d in quiz_data["distractors"]
+                    if str(d).strip() and str(d).strip() != correct
+                ][:3]
+                options = [correct, *distractors]
+                random.shuffle(options)
+                correct_id = options.index(correct)
+            elif isinstance(quiz_data.get("options"), list) and len(quiz_data["options"]) >= 2:
+                raw_opts = [str(opt).strip()[:95] for opt in quiz_data["options"][:4]]
+                orig_idx = int(quiz_data.get("correct_option_id", 0))
+                correct = raw_opts[orig_idx] if 0 <= orig_idx < len(raw_opts) else raw_opts[0]
+                options = raw_opts[:]
+                random.shuffle(options)
+                correct_id = options.index(correct)
+            else:
+                options = []
+                correct_id = 0
+
+            if len(options) >= 2:
+                poll_payload = {
+                    "chat_id": CHAT_ID,
+                    "question": str(quiz_data["question"])[:295],
+                    "options": options,
+                    "type": "quiz",
+                    "correct_option_id": correct_id,
+                    "is_anonymous": True,
+                }
+                if quiz_data.get("explanation"):
+                    poll_payload["explanation"] = str(quiz_data["explanation"])[:195]
+
+                poll_res = session.post(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendPoll",
+                    json=poll_payload,
+                    timeout=30,
+                )
+                if not poll_res.ok:
+                    print(f"Quiz poll skipped ({poll_res.status_code}): {poll_res.text}")
+        except Exception as e:
+            print(f"Quiz poll error: {e}")
+
+
+if __name__ == "__main__":
+    if not is_8am_budapest():
+        print("Skipping run: not 8:00 AM in Budapest yet.")
+        raise SystemExit(0)
+
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    now_budapest = datetime.now(ZoneInfo("Europe/Budapest"))
+    today_str = now_budapest.strftime("%B %d, %Y")
+    weekday_str = now_budapest.strftime("%A")
+
+    print("1/5 Fetching Budapest weather & yesterday's Persian lesson...")
+    weather_info = fetch_budapest_weather()
+    persian_state = load_persian_state()
+
+    print("2/5 Generating weather-matched women's smart-casual office outfit preview...")
+    outfit_image_bytes = generate_outfit_preview(client, weather_info, today_str)
+
+    print("3/5 Fetching live news...")
+    news_data = {}
+    for category, feeds in NEWS_FEEDS.items():
+        news_data[category] = fetch_category_news(feeds)
+
+    print("4/5 Generating unified 7-section digest + Persian quiz...")
+    digest_html, quiz_data, today_lesson = generate_unified_digest(
+        client, news_data, weather_info, persian_state, today_str, weekday_str
+    )
+
+    print("5/5 Publishing to Telegram & saving today's Persian lesson for tomorrow...")
+    send_telegram_digest(digest_html, outfit_image_bytes, quiz_data)
+
+    if today_lesson and today_lesson.get("topic"):
+        covered = persian_state.get("covered_topics", [])
+        covered.append(today_lesson["topic"])
+        save_persian_state({
+            "date": today_str,
+            "yesterday_lesson": today_lesson,
+            "covered_topics": covered[-40:],
+        })
+
+    print("Done! Unified daily digest + outfit preview + randomized quiz published.")

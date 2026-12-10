@@ -1,3 +1,31 @@
+import subprocess
+import sys
+
+# ==========================================
+# 0. AUTO-INSTALL DEPENDENCIES IF MISSING
+# ==========================================
+REQUIRED_PACKAGES = {
+    "google.genai": "google-genai",
+    "feedparser": "feedparser",
+    "requests": "requests",
+    "bs4": "beautifulsoup4",
+    "googlenewsdecoder": "googlenewsdecoder",
+}
+
+missing = []
+for module_name, pip_name in REQUIRED_PACKAGES.items():
+    try:
+        __import__(module_name)
+    except ImportError:
+        missing.append(pip_name)
+
+if missing:
+    print(f"Installing missing packages: {', '.join(missing)}...")
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *missing])
+
+# ==========================================
+# IMPORTS
+# ==========================================
 import os
 import json
 import time
@@ -92,7 +120,6 @@ def extract_real_article_image(url: str) -> str | None:
         resp = requests.get(real_url, headers=HEADERS, timeout=10, allow_redirects=True)
         resp.raise_for_status()
 
-        # Skip if still trapped on a Google domain
         if any(b in resp.url for b in BLOCKED_IMAGE_DOMAINS):
             return None
 
@@ -209,7 +236,6 @@ def send_telegram_photo(photo_url: str, caption: str):
 
 def send_telegram_message(html_text: str):
     api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    # Split safely if close to Telegram's 4096-char limit
     chunks = [html_text[i : i + 3900] for i in range(0, len(html_text), 3900)]
     for chunk in chunks:
         resp = requests.post(
@@ -230,7 +256,6 @@ def send_shuffled_quiz_poll(quiz_item: dict):
     correct = quiz_item["correct_answer"].strip()
     distractors = [d.strip() for d in quiz_item["distractors"] if d.strip() != correct][:3]
 
-    # Combine and shuffle in Python so correct_option_id is truly random (0, 1, 2, or 3)
     options = [correct, *distractors]
     random.shuffle(options)
     correct_option_id = options.index(correct)

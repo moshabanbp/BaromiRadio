@@ -1,13 +1,14 @@
 {
-  "date": "December 09, 2026",
+  "date": "December 10, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing Ability with «می‌توانم» (Mitavānam) + Subjunctive",
-    "summary": "Expresses 'I can / am able to'. Formed with conjugated «توانستن» (tavānestan: mitavānam, mitavāni, mitavānad...) followed by the subjunctive form (be- + present stem + ending). Spoken: «می‌تونم» (mitunam). Examples: 1) «من می‌توانم به زبان فارسی صحبت کنم» (Man mitavānam be zabān-e fārsi sohbat konam - I can speak Persian). 2) «آیا می‌توانی به من کمک کنی؟» (Āyā mitavāni be man komak koni? - Can you help me?)."
+    "topic": "Expressing Possibility with «شاید» (Shāyad) + Subjunctive",
+    "summary": "Expresses 'maybe' or 'perhaps'. Uses particle «شاید» (shāyad) followed by a verb in the subjunctive mood (be- + present stem + ending). Examples taught: 1) «شاید فردا باران ببارد» (Shāyad fardā bārān bebārad - Maybe it will rain tomorrow). 2) «شاید امروز او را در دانشگاه ببینم» (Shāyad emruz u rā dar dāneshgāh bebinam - Perhaps I will see him/her at university today)."
   },
   "covered_topics": [
     "Expressing Obligation with «باید» (Bāyad) + Subjunctive (التزامی)",
     "Expressing Contrast with «با اینکه» (bā in-ke - although)",
     "Expressing Desire with «می‌خواهم» (Mikhohām) + Subjunctive",
-    "Expressing Ability with «می‌توانم» (Mitavānam) + Subjunctive"
+    "Expressing Ability with «می‌توانم» (Mitavānam) + Subjunctive",
+    "Expressing Possibility with «شاید» (Shāyad) + Subjunctive"
   ]
 }

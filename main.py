@@ -297,4 +297,15 @@ def main():
         send_telegram_photo(highlight_img, "📰 Today's Visual Highlight")
         time.sleep(1)
 
-    send_telegram_message(payload
+    send_telegram_message(payload["digest_html"])
+    time.sleep(1)
+
+    for quiz in payload.get("quizzes", []):
+        send_shuffled_quiz_poll(quiz)
+        time.sleep(1)
+
+    print("Baromi Radio sent successfully!")
+
+
+if __name__ == "__main__":
+    main()

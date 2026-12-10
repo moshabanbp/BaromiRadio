@@ -238,4 +238,41 @@ def send_telegram_photo(photo_url: str, caption: str):
         print("sendPhoto failed:", resp.text)
 
 
-def send_
+def send_telegram_message(html_text: str):
+    api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    chunks = [html_text[i : i + 3900] for i in range(0, len(html_text), 3900)]
+    for chunk in chunks:
+        resp = requests.post(
+            api_url,
+            json={
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": chunk,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=15,
+        )
+        if not resp.ok:
+            print("sendMessage failed:", resp.text)
+
+
+def send_shuffled_quiz_poll(quiz_item: dict):
+    correct = quiz_item["correct_answer"].strip()
+    distractors = [d.strip() for d in quiz_item["distractors"] if d.strip() != correct][:3]
+
+    options = [correct, *distractors]
+    random.shuffle(options)
+    correct_option_id = options.index(correct)
+
+    api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPoll"
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "question": quiz_item["question"][:300],
+        "options": [opt[:100] for opt in options],
+        "type": "quiz",
+        "correct_option_id": correct_option_id,
+        "explanation": quiz_item.get("explanation", "")[:200],
+        "is_anonymous": False,
+    }
+    resp = requests.post(api_url, json=payload, timeout=15)
+    if not resp.ok:

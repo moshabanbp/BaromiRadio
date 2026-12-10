@@ -34,9 +34,13 @@ import datetime
 import feedparser
 import requests
 from bs4 import BeautifulSoup
-from googlenewsdecoder import new_decoderv1
 from google import genai
 from google.genai import types
+
+try:
+    from googlenewsdecoder import gnewsdecoder as decode_gnews
+except ImportError:
+    from googlenewsdecoder import new_decoderv1 as decode_gnews
 
 # ==========================================
 # CONFIGURATION (Set via Environment / GitHub Secrets)
@@ -113,8 +117,8 @@ def extract_real_article_image(url: str) -> str | None:
     try:
         real_url = url
         if "news.google.com" in url:
-            decoded = new_decoderv1(url)
-            if decoded.get("status") and decoded.get("decoded_url"):
+            decoded = decode_gnews(url)
+            if (decoded.get("success") or decoded.get("status")) and decoded.get("decoded_url"):
                 real_url = decoded["decoded_url"]
 
         resp = requests.get(real_url, headers=HEADERS, timeout=10, allow_redirects=True)
@@ -234,74 +238,4 @@ def send_telegram_photo(photo_url: str, caption: str):
         print("sendPhoto failed:", resp.text)
 
 
-def send_telegram_message(html_text: str):
-    api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    chunks = [html_text[i : i + 3900] for i in range(0, len(html_text), 3900)]
-    for chunk in chunks:
-        resp = requests.post(
-            api_url,
-            json={
-                "chat_id": TELEGRAM_CHAT_ID,
-                "text": chunk,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-            },
-            timeout=15,
-        )
-        if not resp.ok:
-            print("sendMessage failed:", resp.text)
-
-
-def send_shuffled_quiz_poll(quiz_item: dict):
-    correct = quiz_item["correct_answer"].strip()
-    distractors = [d.strip() for d in quiz_item["distractors"] if d.strip() != correct][:3]
-
-    options = [correct, *distractors]
-    random.shuffle(options)
-    correct_option_id = options.index(correct)
-
-    api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPoll"
-    payload = {
-        "chat_id": TELEGRAM_CHAT_ID,
-        "question": quiz_item["question"][:300],
-        "options": [opt[:100] for opt in options],
-        "type": "quiz",
-        "correct_option_id": correct_option_id,
-        "explanation": quiz_item.get("explanation", "")[:200],
-        "is_anonymous": False,
-    }
-    resp = requests.post(api_url, json=payload, timeout=15)
-    if not resp.ok:
-        print("sendPoll failed:", resp.text)
-
-
-# ==========================================
-# MAIN EXECUTION
-# ==========================================
-def main():
-    print("Fetching weather and RSS feeds...")
-    weather_str = fetch_budapest_weather()
-    news_data, candidate_links = fetch_all_news()
-
-    print("Extracting real publisher visual highlight...")
-    highlight_img = find_valid_highlight_image(candidate_links)
-
-    print("Generating Baromi Radio digest & Persian quizzes...")
-    payload = generate_baromi_radio_payload(news_data, weather_str)
-
-    if highlight_img:
-        send_telegram_photo(highlight_img, "📰 Today's Visual Highlight")
-        time.sleep(1)
-
-    send_telegram_message(payload["digest_html"])
-    time.sleep(1)
-
-    for quiz in payload.get("quizzes", []):
-        send_shuffled_quiz_poll(quiz)
-        time.sleep(1)
-
-    print("Baromi Radio sent successfully!")
-
-
-if __name__ == "__main__":
-    main()
+def send_

@@ -33,8 +33,7 @@ NEWS_FEEDS = {
 }
 
 FALLBACK_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3-flash",
+    "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
 ]
 
@@ -54,30 +53,38 @@ DORTI_COMPLIMENTS_HU = [
     "Káprázatosan festesz ma, Dorti!",
 ]
 
-# Curated stack of women's smart-casual office outfit photos by weather (0 API tokens used)
+# Verified women's smart-casual office lookbook photos grouped by Budapest weather (0 API tokens)
 OUTFIT_PHOTO_STACK = {
+    # <= 3°C: Heavy wool coats, warm knitwear & winter office layering
+    "freezing": [
+        "https://images.pexels.com/photos/19315969/pexels-photo-19315969.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/19371810/pexels-photo-19371810.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/14979425/pexels-photo-14979425.jpeg?auto=compress&cs=tinysrgb&w=900",
+    ],
+    # 4°C - 10°C: Structured wool/tailored coats & turtleneck knits
     "cold": [
-        "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1548624313-0396c75e4b1a?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop&w=900&q=85",
+        "https://images.pexels.com/photos/19270117/pexels-photo-19270117.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/19166087/pexels-photo-19166087.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/1130752/pexels-photo-1130752.png?auto=compress&cs=tinysrgb&w=900",
     ],
+    # >= 50% rain/drizzle chance: Belted trench coats & commuter-ready smart-casual layers
     "rain": [
-        "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1520975954732-35dd22299614?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=900&q=85",
+        "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
     ],
+    # 11°C - 20°C: Tailored blazers, crisp tops & smart-casual office trousers
     "mild": [
-        "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=85",
+        "https://images.pexels.com/photos/5900416/pexels-photo-5900416.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/11493115/pexels-photo-11493115.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/13070045/pexels-photo-13070045.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/7139628/pexels-photo-7139628.jpeg?auto=compress&cs=tinysrgb&w=900",
     ],
+    # >= 21°C: Breathable crisp blouses, tailored trousers & polished warm-weather office outfits
     "warm": [
-        "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85",
+        "https://images.pexels.com/photos/15221657/pexels-photo-15221657.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/29124228/pexels-photo-29124228.jpeg?auto=compress&cs=tinysrgb&w=900",
+        "https://images.pexels.com/photos/1270000/pexels-photo-1270000.jpeg?auto=compress&cs=tinysrgb&w=900",
     ],
 }
 
@@ -133,136 +140,75 @@ def is_8am_budapest() -> bool:
 
 
 def fetch_budapest_weather() -> tuple[str, dict]:
-    """
-    Combines two high-resolution European weather engines (100% free, no API key):
-      1) DWD ICON-EU (7 km high-res European model) for daytime hours (07:00–20:00)
-      2) MET Norway / Yr.no (api.met.no) for cross-verified temperature & precipitation
-    """
-    budapest_tz = ZoneInfo("Europe/Budapest")
-    today_iso = datetime.now(budapest_tz).strftime("%Y-%m-%d")
-
-    icon_temps, icon_feels, icon_rain_probs, icon_winds = [], [], [], []
-    condition = "Variable clouds"
-
-    # 1. DWD ICON-EU high-resolution hourly forecast (filtered to daytime 07:00–20:00)
-    try:
-        icon_url = (
-            "https://api.open-meteo.com/v1/forecast"
-            "?latitude=47.4979&longitude=19.0402"
-            "&models=icon_eu"
-            "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weathercode,windspeed_10m"
-            "&timezone=Europe%2FBudapest&forecast_days=1"
-        )
-        resp = requests.get(icon_url, timeout=15)
-        resp.raise_for_status()
-        hourly = resp.json()["hourly"]
-
-        daytime_codes = []
-        for idx, ts in enumerate(hourly["time"]):
-            if ts.startswith(today_iso):
-                hour = int(ts.split("T")[1].split(":")[0])
-                if 7 <= hour <= 20:
-                    if hourly["temperature_2m"][idx] is not None:
-                        icon_temps.append(hourly["temperature_2m"][idx])
-                    if hourly["apparent_temperature"][idx] is not None:
-                        icon_feels.append(hourly["apparent_temperature"][idx])
-                    if hourly["precipitation_probability"][idx] is not None:
-                        icon_rain_probs.append(hourly["precipitation_probability"][idx])
-                    if hourly["windspeed_10m"][idx] is not None:
-                        icon_winds.append(hourly["windspeed_10m"][idx])
-                    if hourly["weathercode"][idx] is not None:
-                        daytime_codes.append(hourly["weathercode"][idx])
-
-        if daytime_codes:
-            # Pick the most dominant / significant daytime weather condition
-            dominant_code = max(set(daytime_codes), key=daytime_codes.count)
-            condition = WMO_WEATHER_CODES.get(dominant_code, "Variable clouds")
-    except Exception as e:
-        print(f"Warning: DWD ICON-EU fetch failed: {e}")
-
-    # 2. MET Norway (Yr.no) cross-check for Central Europe
-    met_temps, met_precip_mm = [], []
-    try:
-        met_url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=47.4979&lon=19.0402"
-        met_headers = {"User-Agent": "BaromiRadioBudapest/1.0 github.com/BaromiRadio"}
-        m_resp = requests.get(met_url, headers=met_headers, timeout=15)
-        m_resp.raise_for_status()
-        timeseries = m_resp.json()["properties"]["timeseries"]
-
-        for entry in timeseries:
-            utc_dt = datetime.fromisoformat(entry["time"].replace("Z", "+00:00"))
-            local_dt = utc_dt.astimezone(budapest_tz)
-            if local_dt.strftime("%Y-%m-%d") == today_iso and 7 <= local_dt.hour <= 20:
-                details = entry["data"]["instant"]["details"]
-                met_temps.append(details["air_temperature"])
-                next_1h = entry["data"].get("next_1_hours", {}).get("details", {})
-                if "precipitation_amount" in next_1h:
-                    met_precip_mm.append(next_1h["precipitation_amount"])
-    except Exception as e:
-        print(f"Warning: MET Norway (Yr.no) fetch failed: {e}")
-
-    # Blend both models cleanly
-    if icon_temps and met_temps:
-        t_min = round((min(icon_temps) + min(met_temps)) / 2, 1)
-        t_max = round((max(icon_temps) + max(met_temps)) / 2, 1)
-    elif icon_temps:
-        t_min, t_max = round(min(icon_temps), 1), round(max(icon_temps), 1)
-    elif met_temps:
-        t_min, t_max = round(min(met_temps), 1), round(max(met_temps), 1)
-    else:
-        return (
-            """Weather data temporarily unavailable — base outfit advice on typical seasonal Budapest weather for today's date.""",
-            {"t_max": 12, "rain_prob": 20},
-        )
-
-    feels_min = round(min(icon_feels), 1) if icon_feels else t_min
-    feels_max = round(max(icon_feels), 1) if icon_feels else t_max
-    rain_prob = max(icon_rain_probs) if icon_rain_probs else (70 if sum(met_precip_mm) >= 0.5 else 10)
-    total_rain_mm = round(sum(met_precip_mm), 1)
-    wind_max = round(max(icon_winds)) if icon_winds else 15
-
-    summary = (
-        f"Source: DWD ICON-EU + MET Norway (Yr.no) Daytime Consensus (07:00–20:00) | "
-        f"Condition: {condition} | Daytime Temp: {t_min}°C to {t_max}°C "
-        f"(Feels like: {feels_min}°C to {feels_max}°C) | "
-        f"Precipitation chance: {rain_prob}% (~{total_rain_mm} mm) | Max wind: {wind_max} km/h"
+    """Fetches today's Budapest weather forecast via Open-Meteo (100% free, no API key)."""
+    url = (
+        "https://api.open-meteo.com/v1/forecast"
+        "?latitude=47.4979&longitude=19.0402"
+        "&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max"
+        "&timezone=Europe%2FBudapest&forecast_days=1"
     )
-    print(f"   -> {summary}")
-    return summary, {"t_max": feels_max, "rain_prob": rain_prob}
+    try:
+        resp = requests.get(url, timeout=15)
+        resp.raise_for_status()
+        daily = resp.json()["daily"]
+        code = daily["weathercode"][0]
+        condition = WMO_WEATHER_CODES.get(code, "Variable clouds")
+        t_min = daily["temperature_2m_min"][0]
+        t_max = daily["temperature_2m_max"][0]
+        rain_prob = daily["precipitation_probability_max"][0]
+        wind_max = daily["windspeed_10m_max"][0]
+        summary = (
+            f"Condition: {condition} | Low: {t_min}°C, High: {t_max}°C | "
+            f"Precipitation chance: {rain_prob}% | Max wind: {wind_max} km/h"
+        )
+        return summary, {"t_min": t_min, "t_max": t_max, "rain_prob": rain_prob, "code": code}
+    except Exception as e:
+        print(f"Warning: weather fetch failed: {e}")
+        return (
+            "Weather data temporarily unavailable — base outfit advice on typical seasonal Budapest weather for today's date.",
+            {"t_min": 4, "t_max": 12, "rain_prob": 20, "code": 2},
+        )
 
 
-def pick_outfit_from_stack(weather_meta: dict) -> str:
-    """Selects a random women's smart-casual office outfit photo from the curated weather stack."""
+def pick_outfit_from_stack(weather_meta: dict, last_outfit_url: str | None = None) -> tuple[str, str]:
+    """Selects a women's smart-casual office lookbook photo matched to today's Budapest weather."""
     t_max = weather_meta.get("t_max", 12)
     rain_prob = weather_meta.get("rain_prob", 0)
+    code = weather_meta.get("code", 0)
 
-    if rain_prob >= 50:
+    rain_codes = {51, 53, 55, 61, 63, 65, 80, 81, 82, 95}
+
+    if (rain_prob >= 50 or code in rain_codes) and t_max > 3:
         bucket = "rain"
-    elif t_max <= 9:
+    elif t_max <= 3:
+        bucket = "freezing"
+    elif t_max <= 10:
         bucket = "cold"
     elif t_max <= 20:
         bucket = "mild"
     else:
         bucket = "warm"
 
-    chosen_url = random.choice(OUTFIT_PHOTO_STACK[bucket])
-    print(f"   -> Selected '{bucket}' outfit photo from stack")
-    return chosen_url
+    candidates = OUTFIT_PHOTO_STACK[bucket]
+    non_repeating = [u for u in candidates if u != last_outfit_url]
+    chosen_url = random.choice(non_repeating or candidates)
+    print(f"   -> Selected '{bucket}' women's smart-casual office lookbook photo")
+    return chosen_url, bucket
 
 
 def load_persian_state() -> dict:
-    """Loads yesterday's Persian lesson and history of covered topics."""
+    """Loads yesterday's Persian lesson, covered topics, and last outfit URL."""
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
             print(f"Warning: could not read {STATE_FILE}: {e}")
-    return {"yesterday_lesson": None, "covered_topics": []}
+    return {"yesterday_lesson": None, "covered_topics": [], "last_outfit_url": None}
 
 
 def save_persian_state(state: dict):
-    """Saves today's Persian lesson so tomorrow's run can quiz on it."""
+    """Saves today's Persian lesson and outfit photo URL for tomorrow's run."""
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
@@ -321,6 +267,7 @@ def generate_unified_digest(
     client: genai.Client,
     news_data: dict[str, str],
     weather_info: str,
+    weather_bucket: str,
     persian_state: dict,
     date_str: str,
     weekday_str: str,
@@ -328,6 +275,15 @@ def generate_unified_digest(
 ) -> tuple[str, dict | None, dict | None]:
     yesterday_lesson = persian_state.get("yesterday_lesson")
     covered_topics = persian_state.get("covered_topics", [])
+
+    bucket_style_hints = {
+        "freezing": "warm wool coat, fine-knit turtleneck, tailored trousers/skirt, and ankle boots",
+        "cold": "structured mid-weight wool coat, knit top, tailored trousers, and loafers/boots",
+        "rain": "classic belted trench coat, layered smart-casual separates, and weather-safe leather loafers/boots",
+        "mild": "tailored blazer, crisp blouse or fine knit, tailored trousers, and loafers",
+        "warm": "breathable crisp shirt or silk/cotton blouse, tailored light trousers, and sleek flats/loafers",
+    }
+    outfit_hint = bucket_style_hints.get(weather_bucket, "smart-casual office blazer and tailored trousers")
 
     if yesterday_lesson:
         yesterday_block = f"""
@@ -348,6 +304,7 @@ Create ONE well-structured daily Telegram digest containing the 7 sections below
 === RAW INPUTS ===
 [TODAY'S BUDAPEST WEATHER FORECAST]
 {weather_info}
+(Selected outfit weather tier: {weather_bucket} — align styling advice with: {outfit_hint})
 
 [BUDAPEST & HUNGARY HEADLINES]
 {news_data['budapest_news']}
@@ -370,8 +327,8 @@ REQUIRED TELEGRAM HTML POST STRUCTURE:
 
 <b>1. 🌤️ Budapesti időjárás és öltözködési tipp</b>
 - <b>CRITICAL: Write this entire Section 1 in natural, warm, fluent Hungarian!</b>
-- Summarize today's daytime Budapest forecast (temperature range in °C, feels-like temperature, sky/precipitation, wind) in 1–2 crisp Hungarian sentences.
-- Suggest a stylish, practical women's semi-casual office outfit in Hungarian tailored specifically to today's weather conditions.
+- Summarize today's Budapest forecast (temperature range in °C, sky/precipitation, wind) in 1–2 crisp Hungarian sentences.
+- Suggest a fashionable, inspiring women's smart-casual office outfit in Hungarian (matching the {weather_bucket} styling direction above: {outfit_hint}) so it aligns seamlessly with today's weather and lookbook photo.
 - End this section on its own line with this exact Hungarian sentence: <i>{compliment_hu}</i>
 
 <b>2. 📅 Calendar, Holidays &amp; Name Day</b>
@@ -486,7 +443,7 @@ def send_telegram_digest(
 ):
     """Sends stack outfit photo, unified 7-section digest, and shuffled Persian quiz poll."""
     session = get_retry_session()
-    caption = "👗 Mai szett-inspiráció (Budapesti időjáráshoz igazítva)"
+    caption = "👗 Mai smart-casual irodai szett-inspiráció (Budapesti időjáráshoz igazítva)"
 
     if outfit_photo_url:
         try:
@@ -570,12 +527,14 @@ if __name__ == "__main__":
     weekday_str = now_budapest.strftime("%A")
     today_compliment = random.choice(DORTI_COMPLIMENTS_HU)
 
-    print("1/5 Fetching Budapest weather (ICON-EU + MET Norway) & yesterday's Persian lesson...")
+    print("1/5 Fetching Budapest weather & yesterday's Persian lesson...")
     weather_info, weather_meta = fetch_budapest_weather()
     persian_state = load_persian_state()
 
     print("2/5 Selecting weather-matched women's smart-casual office outfit from stack...")
-    outfit_photo_url = pick_outfit_from_stack(weather_meta)
+    outfit_photo_url, weather_bucket = pick_outfit_from_stack(
+        weather_meta, persian_state.get("last_outfit_url")
+    )
 
     print("3/5 Fetching live news...")
     news_data = {}
@@ -584,19 +543,30 @@ if __name__ == "__main__":
 
     print("4/5 Generating unified 7-section digest + Persian quiz...")
     digest_html, quiz_data, today_lesson = generate_unified_digest(
-        client, news_data, weather_info, persian_state, today_str, weekday_str, today_compliment
+        client,
+        news_data,
+        weather_info,
+        weather_bucket,
+        persian_state,
+        today_str,
+        weekday_str,
+        today_compliment,
     )
 
-    print("5/5 Publishing to Telegram & saving today's Persian lesson for tomorrow...")
+    print("5/5 Publishing to Telegram & saving today's state for tomorrow...")
     send_telegram_digest(digest_html, outfit_photo_url, quiz_data)
 
+    covered = persian_state.get("covered_topics", [])
+    next_yesterday = persian_state.get("yesterday_lesson")
     if today_lesson and today_lesson.get("topic"):
-        covered = persian_state.get("covered_topics", [])
         covered.append(today_lesson["topic"])
-        save_persian_state({
-            "date": today_str,
-            "yesterday_lesson": today_lesson,
-            "covered_topics": covered[-40:],
-        })
+        next_yesterday = today_lesson
 
-    print("Done! Unified daily digest + stack outfit photo + randomized quiz published.")
+    save_persian_state({
+        "date": today_str,
+        "yesterday_lesson": next_yesterday,
+        "covered_topics": covered[-40:],
+        "last_outfit_url": outfit_photo_url,
+    })
+
+    print("Done! Unified daily digest + weather-matched office outfit photo + quiz published.")

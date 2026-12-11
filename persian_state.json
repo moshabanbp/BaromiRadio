@@ -1,12 +1,13 @@
 {
-  "date": "December 10, 2026",
+  "date": "December 11, 2026",
   "yesterday_lesson": {
-    "topic": "Concessive Clause with «اگرچه» (Although / Even Though)",
-    "summary": "Learned how to use «اگرچه» (agarcheh) to introduce concessive clauses. Examples: اگرچه هوا سرد بود، بیرون رفتیم (Although the weather was cold, we went outside) and اگرچه خسته بود، کارش را تمام کرد (Although he was tired, he finished his work)."
+    "topic": "Expressing Obligation with «باید» (Must / Should)",
+    "summary": "Learned how to express necessity using «باید» (bāyad) paired with subjunctive verb forms. Examples: من باید این کتاب را بخوانم (I must read this book) and او باید زودتر بخوابد (He/She should sleep earlier)."
   },
   "covered_topics": [
     "Concessive Clause with «با اینکه» (Although / Even Though)",
     "Expressing Purpose with «برای اینکه» (So that / In order that)",
-    "Concessive Clause with «اگرچه» (Although / Even Though)"
+    "Concessive Clause with «اگرچه» (Although / Even Though)",
+    "Expressing Obligation with «باید» (Must / Should)"
   ]
 }

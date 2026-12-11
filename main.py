@@ -33,8 +33,9 @@ NEWS_FEEDS = {
 }
 
 FALLBACK_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash",
+    "gemini-3.5-flash",
 ]
 
 # Natural, warm Hungarian compliments randomly rotated at the end of Section 1
@@ -413,6 +414,9 @@ CRITICAL FOR POLL RANDOMIZATION: Put ONLY the single right answer in "correct_an
             except (ServerError, ClientError) as e:
                 last_error = e
                 code = getattr(e, "code", "error")
+                if code == 404:
+                    print(f"   -> {model_name} not found (404), trying next model...")
+                    continue
                 print(f"   -> [Pass {pass_num}] {model_name} unavailable ({code}), waiting {wait_sec}s...")
                 time.sleep(wait_sec)
 

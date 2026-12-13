@@ -171,8 +171,15 @@ def fetch_budapest_weather() -> tuple[str, dict]:
         )
 
 
-def pick_outfit_from_stack(weather_meta: dict, last_outfit_url: str | None = None) -> tuple[str, str]:
-    """Selects a women's smart-casual office lookbook photo matched to today's Budapest weather."""
+def pick_outfit_from_stack(
+    weather_meta: dict,
+    used_outfit_urls: list[str] | None = None,
+    last_outfit_url: str | None = None,
+) -> tuple[str, str, list[str]]:
+    """
+    Selects a women's smart-casual office lookbook photo matched to today's Budapest weather.
+    Never repeats a photo until every photo in the current weather bucket has been used.
+    """
     t_max = weather_meta.get("t_max", 12)
     rain_prob = weather_meta.get("rain_prob", 0)
     code = weather_meta.get("code", 0)
@@ -191,25 +198,43 @@ def pick_outfit_from_stack(weather_meta: dict, last_outfit_url: str | None = Non
         bucket = "warm"
 
     candidates = OUTFIT_PHOTO_STACK[bucket]
-    non_repeating = [u for u in candidates if u != last_outfit_url]
-    chosen_url = random.choice(non_repeating or candidates)
-    print(f"   -> Selected '{bucket}' women's smart-casual office lookbook photo")
-    return chosen_url, bucket
+    used_list = list(used_outfit_urls or [])
+    if last_outfit_url and last_outfit_url not in used_list:
+        used_list.append(last_outfit_url)
+
+    unused = [u for u in candidates if u not in used_list]
+
+    if not unused:
+        # All photos in this bucket have been shown: reset only this bucket's history,
+        # while still excluding the very last photo shown so it doesn't repeat back-to-back.
+        used_list = [u for u in used_list if u not in candidates]
+        unused = [u for u in candidates if u != last_outfit_url] or candidates
+        print(f"   -> All photos in '{bucket}' were used; reshuffling '{bucket}' cycle.")
+
+    chosen_url = random.choice(unused)
+    used_list.append(chosen_url)
+    print(f"   -> Selected '{bucket}' lookbook photo ({len([u for u in candidates if u in used_list])}/{len(candidates)} used in cycle)")
+    return chosen_url, bucket, used_list
 
 
 def load_persian_state() -> dict:
-    """Loads yesterday's Persian lesson, covered topics, and last outfit URL."""
+    """Loads yesterday's Persian lesson, covered topics, and outfit photo history."""
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
             print(f"Warning: could not read {STATE_FILE}: {e}")
-    return {"yesterday_lesson": None, "covered_topics": [], "last_outfit_url": None}
+    return {
+        "yesterday_lesson": None,
+        "covered_topics": [],
+        "last_outfit_url": None,
+        "used_outfit_urls": [],
+    }
 
 
 def save_persian_state(state: dict):
-    """Saves today's Persian lesson and outfit photo URL for tomorrow's run."""
+    """Saves today's Persian lesson and outfit photo history for tomorrow's run."""
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
@@ -293,10 +318,10 @@ Topic: {yesterday_lesson.get('topic', '')}
 Summary & Examples Taught Yesterday:
 {yesterday_lesson.get('summary', '')}
 """
-        quiz_instruction = """Generate 4 practice questions (and the Telegram Quiz Poll at the end) that strictly test <b>YESTERDAY'S PERSIAN LESSON</b> shown above! Do NOT test today's new lesson yet—today's new lesson will be tested tomorrow."""
+        quiz_instruction = """Generate 4 practice questions (and the Telegram Quiz Poll at the end) that strictly test <b>YESTERDAY'S PERSIAN LESSON</b> shown above using <b>informal, everyday spoken Persian (محاوره‌ای / Tehrani colloquial conjugations)</b>! Do NOT test today's new lesson yet—today's new lesson will be tested tomorrow."""
     else:
         yesterday_block = "[NO PREVIOUS LESSON SAVED YET — FIRST DAY RUN]"
-        quiz_instruction = """Since this is Day 1 (no previous lesson saved yet), test a foundational A2–B1 everyday Persian expression in the 4 practice questions and Telegram Quiz Poll, while introducing today's new lesson to be tested tomorrow."""
+        quiz_instruction = """Since this is Day 1 (no previous lesson saved yet), test a foundational A2–B1 everyday <b>spoken/colloquial</b> Persian expression (with informal conjugation) in the 4 practice questions and Telegram Quiz Poll, while introducing today's new spoken lesson to be tested tomorrow."""
 
     prompt = f"""
 Today is {weekday_str}, {date_str} (Europe/Budapest timezone).
@@ -348,8 +373,9 @@ REQUIRED TELEGRAM HTML POST STRUCTURE:
 <b>5. 💡 Did You Know? (Fact of the Day)</b>
 - Share 1 genuinely surprising, funny, or fascinating science, history, or nature fact in 2–3 engaging English sentences.
 
-<b>6. 🇮🇷 Pre-Intermediate Persian (A2–B1): Today's Lesson &amp; Yesterday's Quiz</b>
-- <b>Part A — Today's New Lesson (To be tested tomorrow!):</b> Teach ONE new practical pre-intermediate (A2–B1) Persian concept not in the covered list (e.g., everyday spoken vs. formal structure, useful compound verbs, connectors like «با اینکه» / «هرچند», subjunctive mood «التزامی», or natural conversational expressions). Keep the explanation clear and concise, with 2 natural example sentences (Persian script + phonetic transliteration + English translation).
+<b>6. 🇮🇷 Everyday Spoken Persian (A2–B1): Today's Lesson &amp; Yesterday's Quiz</b>
+- <b>CRITICAL STYLE RULE:</b> The goal is fluency in <b>daily, colloquial spoken Persian (محاوره‌ای / Tehrani)</b>—NOT stiff textbook/written Persian! Always use natural informal conjugations and contractions (e.g., «می‌رم» instead of «می‌روم», «می‌خوام» instead of «می‌خواهم», «می‌تونم» instead of «می‌توانم», «داره میاد» instead of «در حال آمدن است», «میشه» instead of «می‌شود», «اومد» instead of «آمد», «اون»/«اینا»/«یه»). You may briefly show the formal equivalent in parentheses only if helpful for contrast.
+- <b>Part A — Today's New Lesson (To be tested tomorrow!):</b> Teach ONE new practical colloquial pre-intermediate (A2–B1) Persian concept not in the covered list (e.g., informal verb conjugations, spoken compound verbs, daily filler/connector phrases, relaxed subjunctive, or natural Tehrani conversational patterns). Keep the explanation clear and concise, with 2 natural spoken example sentences (colloquial Persian script + accurate spoken phonetic transliteration + English translation).
 - <b>Part B — Quiz on Yesterday's Lesson (Tap blurred text to reveal answers):</b>
   {quiz_instruction}
   1) Question 1 — <tg-spoiler>Answer 1</tg-spoiler>
@@ -367,18 +393,18 @@ STRICT FORMATTING RULES:
 4. Keep the HTML post concise (around 3,500–3,900 characters) so every section is crisp and easy to read.
 
 METADATA JSON (APPEND AT THE VERY END):
-After the HTML post, output a separator line `===QUIZ_JSON===` followed by valid JSON containing BOTH the interactive Telegram Quiz Poll (testing YESTERDAY'S lesson) AND today's new Persian lesson (saved for tomorrow's quiz).
+After the HTML post, output a separator line `===QUIZ_JSON===` followed by valid JSON containing BOTH the interactive Telegram Quiz Poll (testing YESTERDAY'S lesson in colloquial spoken Persian) AND today's new colloquial Persian lesson (saved for tomorrow's quiz).
 CRITICAL FOR POLL RANDOMIZATION: Put ONLY the single right answer in "correct_answer" and put 3 plausible wrong answers in "distractors" (do NOT include the right answer inside "distractors"):
 {{
   "poll": {{
-    "question": "Short question under 250 chars testing YESTERDAY'S lesson (include Persian script + transliteration)",
-    "correct_answer": "The single right option under 95 chars",
+    "question": "Short question under 250 chars testing YESTERDAY'S lesson in informal spoken Persian (include colloquial Persian script + transliteration)",
+    "correct_answer": "The single right colloquial option under 95 chars",
     "distractors": ["Wrong option 1", "Wrong option 2", "Wrong option 3"],
     "explanation": "Brief 1-sentence explanation under 180 chars"
   }},
   "today_lesson": {{
-    "topic": "Short title of today's new Persian lesson",
-    "summary": "Concise summary of the rule, key vocabulary, and both example sentences taught today so tomorrow's run can quiz on it accurately."
+    "topic": "Short title of today's new colloquial Persian lesson",
+    "summary": "Concise summary of the informal rule/conjugation, key spoken vocabulary, and both colloquial example sentences taught today so tomorrow's run can quiz on it accurately."
   }}
 }}
 """
@@ -536,8 +562,10 @@ if __name__ == "__main__":
     persian_state = load_persian_state()
 
     print("2/5 Selecting weather-matched women's smart-casual office outfit from stack...")
-    outfit_photo_url, weather_bucket = pick_outfit_from_stack(
-        weather_meta, persian_state.get("last_outfit_url")
+    outfit_photo_url, weather_bucket, updated_used_urls = pick_outfit_from_stack(
+        weather_meta,
+        persian_state.get("used_outfit_urls", []),
+        persian_state.get("last_outfit_url"),
     )
 
     print("3/5 Fetching live news...")
@@ -545,7 +573,7 @@ if __name__ == "__main__":
     for category, feeds in NEWS_FEEDS.items():
         news_data[category] = fetch_category_news(feeds)
 
-    print("4/5 Generating unified 7-section digest + Persian quiz...")
+    print("4/5 Generating unified 7-section digest + colloquial Persian quiz...")
     digest_html, quiz_data, today_lesson = generate_unified_digest(
         client,
         news_data,
@@ -571,6 +599,7 @@ if __name__ == "__main__":
         "yesterday_lesson": next_yesterday,
         "covered_topics": covered[-40:],
         "last_outfit_url": outfit_photo_url,
+        "used_outfit_urls": updated_used_urls,
     })
 
-    print("Done! Unified daily digest + weather-matched office outfit photo + quiz published.")
+    print("Done! Unified daily digest + weather-matched office outfit photo + colloquial quiz published.")

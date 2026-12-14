@@ -1,8 +1,8 @@
 {
   "date": "December 14, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing Continuous Actions with «داره» (Dāre)",
-    "summary": "Taught how to form the present continuous tense in colloquial Tehrani Persian using «داره» (dāre) before present tense verbs (e.g., دارم میام - dāram miyām, داره بارون میاد - dāre bārun miyād)."
+    "topic": "Expressing Spoken Obligation with «باید» (Bāyad)",
+    "summary": "Learned how to express obligation in casual Tehrani Persian using «باید» followed by informal subjunctive verb forms (e.g., «باید برم خونه» - Bāyad beram xune: I have to go home)."
   },
   "covered_topics": [
     "Concessive Clause with «با اینکه» (Although / Even Though)",
@@ -13,12 +13,14 @@
     "Expressing Obligation with «باید» (bāyad)",
     "Expressing Desire with «خواستن» (xāstan)",
     "Expressing Future Intention with «می‌خوام»",
-    "Expressing Continuous Actions with «داره» (Dāre)"
+    "Expressing Continuous Actions with «داره» (Dāre)",
+    "Expressing Spoken Obligation with «باید» (Bāyad)"
   ],
-  "last_outfit_url": "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900",
+  "last_outfit_url": "https://images.unsplash.com/photo-1700407524571-89de73aa0c54?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTZ8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3MjYzMjg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
   "used_outfit_urls": [
     "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
     "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
-    "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900"
+    "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900",
+    "https://images.unsplash.com/photo-1700407524571-89de73aa0c54?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTZ8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3MjYzMjg1fDA&ixlib=rb-4.1.0&q=80&w=1080"
   ]
 }

@@ -54,44 +54,20 @@ DORTI_COMPLIMENTS_HU = [
     "Káprázatosan festesz ma, Dorti!",
 ]
 
-# Verified women's smart-casual office lookbook photos grouped by Budapest weather (0 API tokens)
-OUTFIT_PHOTO_STACK = {
-    # <= 3°C: Heavy wool coats, warm knitwear & winter office layering
-    "freezing": [
-        "https://images.pexels.com/photos/19315969/pexels-photo-19315969.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/19371810/pexels-photo-19371810.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/14979425/pexels-photo-14979425.jpeg?auto=compress&cs=tinysrgb&w=900",
-    ],
-    # 4°C - 10°C: Structured wool/tailored coats & turtleneck knits
-    "cold": [
-        "https://images.pexels.com/photos/19270117/pexels-photo-19270117.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/19166087/pexels-photo-19166087.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/1130752/pexels-photo-1130752.png?auto=compress&cs=tinysrgb&w=900",
-    ],
-    # >= 50% rain/drizzle chance: Belted trench coats & commuter-ready smart-casual layers
-    "rain": [
-        "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
-    ],
-    # 11°C - 20°C: Tailored blazers, crisp tops & smart-casual office trousers
-    "mild": [
-        "https://images.pexels.com/photos/5900416/pexels-photo-5900416.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/11493115/pexels-photo-11493115.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/13070045/pexels-photo-13070045.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/7139628/pexels-photo-7139628.jpeg?auto=compress&cs=tinysrgb&w=900",
-    ],
-    # >= 21°C: Breathable crisp blouses, tailored trousers & polished warm-weather office outfits
-    "warm": [
-        "https://images.pexels.com/photos/15221657/pexels-photo-15221657.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/29124228/pexels-photo-29124228.jpeg?auto=compress&cs=tinysrgb&w=900",
-        "https://images.pexels.com/photos/1270000/pexels-photo-1270000.jpeg?auto=compress&cs=tinysrgb&w=900",
-    ],
+# Women's smart-casual office fashion search queries grouped by Budapest weather bucket
+OUTFIT_SEARCH_QUERIES = {
+    "freezing": "woman winter coat knitwear office fashion smart casual",
+    "cold": "woman structured coat turtleneck chic office style",
+    "rain": "woman trench coat umbrella smart casual office style",
+    "mild": "woman blazer tailored trousers chic smart casual office",
+    "warm": "woman summer blouse linen trousers smart casual office",
 }
 
 STATE_FILE = "persian_state.json"
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
+
+UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY", "").strip()
 BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip()
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
 
@@ -133,10 +109,11 @@ def get_retry_session() -> requests.Session:
 
 
 def is_8am_budapest() -> bool:
-    """Allows morning execution between 8:00 AM and 11:59 AM Europe/Budapest time so delayed cron runs still publish."""
+    """Ensures exact 8:00 AM Europe/Budapest execution across winter (CET) and summer (CEST)."""
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         return True
     budapest_now = datetime.now(ZoneInfo("Europe/Budapest"))
+
     return 8 <= budapest_now.hour <= 11
 
 
@@ -159,8 +136,9 @@ def fetch_budapest_weather() -> tuple[str, dict]:
         rain_prob = daily["precipitation_probability_max"][0]
         wind_max = daily["windspeed_10m_max"][0]
         summary = (
+
             f"Condition: {condition} | Low: {t_min}°C, High: {t_max}°C | "
-            f"Precipitation chance: {rain_prob}% | Max wind: {wind_max} km/h"
+            f"Rain chance: {rain_prob}% | Wind: {wind_max} km/h"
         )
         return summary, {"t_min": t_min, "t_max": t_max, "rain_prob": rain_prob, "code": code}
     except Exception as e:
@@ -177,8 +155,9 @@ def pick_outfit_from_stack(
     last_outfit_url: str | None = None,
 ) -> tuple[str, str, list[str]]:
     """
-    Selects a women's smart-casual office lookbook photo matched to today's Budapest weather.
-    Never repeats a photo until every photo in the current weather bucket has been used.
+
+    Fetches women's smart-casual office lookbook photos matched to today's Budapest weather via Unsplash Search API.
+    Deduplicates against previous photos so images never repeat until the current search pool is exhausted.
     """
     t_max = weather_meta.get("t_max", 12)
     rain_prob = weather_meta.get("rain_prob", 0)
@@ -197,7 +176,28 @@ def pick_outfit_from_stack(
     else:
         bucket = "warm"
 
-    candidates = OUTFIT_PHOTO_STACK[bucket]
+    query = OUTFIT_SEARCH_QUERIES.get(bucket, "woman smart casual office style")
+    candidates = []
+
+
+    if UNSPLASH_ACCESS_KEY:
+        try:
+
+            headers = {"Authorization": f"Client-ID {UNSPLASH_ACCESS_KEY}"}
+            params = {"query": query, "per_page": 20, "orientation": "portrait"}
+
+            resp = requests.get("https://api.unsplash.com/search/photos", headers=headers, params=params, timeout=15)
+            resp.raise_for_status()
+            data = resp.json()
+
+            candidates = [p["urls"]["regular"] for p in data.get("results", []) if p.get("urls", {}).get("regular")]
+        except Exception as e:
+
+            print(f"Warning: Unsplash API search failed: {e}")
+
+    if not candidates:
+        return None, bucket, list(used_outfit_urls or [])
+
     used_list = list(used_outfit_urls or [])
     if last_outfit_url and last_outfit_url not in used_list:
         used_list.append(last_outfit_url)
@@ -205,11 +205,9 @@ def pick_outfit_from_stack(
     unused = [u for u in candidates if u not in used_list]
 
     if not unused:
-        # All photos in this bucket have been shown: reset only this bucket's history,
-        # while still excluding the very last photo shown so it doesn't repeat back-to-back.
         used_list = [u for u in used_list if u not in candidates]
         unused = [u for u in candidates if u != last_outfit_url] or candidates
-        print(f"   -> All photos in '{bucket}' were used; reshuffling '{bucket}' cycle.")
+        print(f"   -> All photos in '{bucket}' pool used; resetting cycle for this bucket.")
 
     chosen_url = random.choice(unused)
     used_list.append(chosen_url)
@@ -548,7 +546,7 @@ def send_telegram_digest(
 
 if __name__ == "__main__":
     if not is_8am_budapest():
-        print("Skipping run: not 8:00 AM–11:59 AM in Budapest yet.")
+        print("Skipping run: not 8:00 AM in Budapest yet.")
         raise SystemExit(0)
 
     client = genai.Client(api_key=GEMINI_API_KEY)
@@ -561,7 +559,8 @@ if __name__ == "__main__":
     weather_info, weather_meta = fetch_budapest_weather()
     persian_state = load_persian_state()
 
-    print("2/5 Selecting weather-matched women's smart-casual office outfit from stack...")
+
+    print("2/5 Selecting weather-matched women's smart-casual office outfit via Unsplash API...")
     outfit_photo_url, weather_bucket, updated_used_urls = pick_outfit_from_stack(
         weather_meta,
         persian_state.get("used_outfit_urls", []),

@@ -1,8 +1,8 @@
 {
   "date": "December 14, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing Future Intention with «می‌خوام»",
-    "summary": "Learned how native speakers shorten 'want to do' structures in colloquial speech, replacing formal subjunctive connectors with fluent conversational contractions like «می‌خوام برم» (I want to go)."
+    "topic": "Expressing Continuous Actions with «داره» (Dāre)",
+    "summary": "Taught how to form the present continuous tense in colloquial Tehrani Persian using «داره» (dāre) before present tense verbs (e.g., دارم میام - dāram miyām, داره بارون میاد - dāre bārun miyād)."
   },
   "covered_topics": [
     "Concessive Clause with «با اینکه» (Although / Even Though)",
@@ -12,11 +12,13 @@
     "Past Continuous Tense with داشتن (dāštan)",
     "Expressing Obligation with «باید» (bāyad)",
     "Expressing Desire with «خواستن» (xāstan)",
-    "Expressing Future Intention with «می‌خوام»"
+    "Expressing Future Intention with «می‌خوام»",
+    "Expressing Continuous Actions with «داره» (Dāre)"
   ],
-  "last_outfit_url": "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
+  "last_outfit_url": "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900",
   "used_outfit_urls": [
     "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
-    "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900"
+    "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900"
   ]
 }

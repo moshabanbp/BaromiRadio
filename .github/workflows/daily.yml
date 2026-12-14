@@ -2,9 +2,9 @@ name: Daily Budapest & World Telegram Channel
 
 on:
   schedule:
-    # Triggers at 06:00 UTC (08:00 CEST summer) and 07:00 UTC (08:00 CET winter);
-    # main.py verifies exact 8:00 AM Europe/Budapest time before posting.
-    - cron: "0 6,7 * * *"
+    # Triggers at 06:05 UTC (08:05 CEST summer) and 07:05 UTC (08:05 CET winter)
+    # Offset to :05 to avoid GitHub's top-of-the-hour cron queue delays
+    - cron: "5 6,7 * * *"
   workflow_dispatch: # Allows manual testing anytime from the GitHub Actions tab
 
 permissions:

@@ -133,11 +133,11 @@ def get_retry_session() -> requests.Session:
 
 
 def is_8am_budapest() -> bool:
-    """Ensures exact 8:00 AM Europe/Budapest execution across winter (CET) and summer (CEST)."""
+    """Allows morning execution between 8:00 AM and 11:59 AM Europe/Budapest time so delayed cron runs still publish."""
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         return True
     budapest_now = datetime.now(ZoneInfo("Europe/Budapest"))
-    return budapest_now.hour == 8
+    return 8 <= budapest_now.hour <= 11
 
 
 def fetch_budapest_weather() -> tuple[str, dict]:
@@ -548,7 +548,7 @@ def send_telegram_digest(
 
 if __name__ == "__main__":
     if not is_8am_budapest():
-        print("Skipping run: not 8:00 AM in Budapest yet.")
+        print("Skipping run: not 8:00 AM–11:59 AM in Budapest yet.")
         raise SystemExit(0)
 
     client = genai.Client(api_key=GEMINI_API_KEY)

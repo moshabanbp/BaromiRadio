@@ -24,11 +24,12 @@ jobs:
       - name: Install dependencies
         run: pip install google-genai requests
 
-      - name: Run agent and publish posts
+      -- name: Run agent and publish posts
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: python main.py
 
       - name: Save today's Persian lesson for tomorrow's quiz

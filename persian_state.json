@@ -1,8 +1,8 @@
 {
-  "date": "December 13, 2026",
+  "date": "December 14, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing Desire with «خواستن» (xāstan)",
-    "summary": "Learned how to express wanting using the verb خواستن in the present tense (e.g., من می‌خواهم) followed by the subjunctive mood, such as 'من می‌خواهم به دانشگاه بروم' (I want to go to university) and 'او می‌خواهد این کتاب را بخواند' (He/She wants to read this book)."
+    "topic": "Expressing Future Intention with «می‌خوام»",
+    "summary": "Learned how native speakers shorten 'want to do' structures in colloquial speech, replacing formal subjunctive connectors with fluent conversational contractions like «می‌خوام برم» (I want to go)."
   },
   "covered_topics": [
     "Concessive Clause with «با اینکه» (Although / Even Though)",
@@ -11,7 +11,12 @@
     "Expressing Obligation with «باید» (Must / Should)",
     "Past Continuous Tense with داشتن (dāštan)",
     "Expressing Obligation with «باید» (bāyad)",
-    "Expressing Desire with «خواستن» (xāstan)"
+    "Expressing Desire with «خواستن» (xāstan)",
+    "Expressing Future Intention with «می‌خوام»"
   ],
-  "last_outfit_url": "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900"
+  "last_outfit_url": "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
+  "used_outfit_urls": [
+    "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ]
 }

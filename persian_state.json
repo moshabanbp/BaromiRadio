@@ -1,8 +1,8 @@
 {
-  "date": "December 17, 2026",
+  "date": "December 18, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing Future Intention with «می‌خوام» (Mixhām)",
-    "summary": "Learned how to express immediate future plans and desires in spoken Tehrani Persian by combining «می‌خوام» (mixhām - I want) with informal subjunctive verb forms (e.g., «می‌خوام برم» - mixhām beram: I want to go; «چی می‌خوای بخری؟» - chi mixhāy bexari?: What do you want to buy?)."
+    "topic": "Expressing Ability with «می‌تونم» (Mitunam)",
+    "summary": "Learned how to express ability and requests in spoken Tehrani Persian using «می‌تونم» (mitunam - I can) followed by informal subjunctive verbs. Examples: «می‌تونم بیام خونه‌تون؟» (mitunam biyām xunatun?: Can I come to your house?) and «می‌تونی کمکم کنی؟» (mituni komakam koni?: Can you help me?)."
   },
   "covered_topics": [
     "Concessive Clause with «با اینکه» (Although / Even Though)",
@@ -16,15 +16,17 @@
     "Expressing Continuous Actions with «داره» (Dāre)",
     "Expressing Spoken Obligation with «باید» (Bāyad)",
     "Expressing Continuous Actions with «داره» (Dāre)",
-    "Expressing Future Intention with «می‌خوام» (Mixhām)"
+    "Expressing Future Intention with «می‌خوام» (Mixhām)",
+    "Expressing Ability with «می‌تونم» (Mitunam)"
   ],
-  "last_outfit_url": "https://images.unsplash.com/photo-1705798543441-37d6e3eb7ff3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTF8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc0OTQzNDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+  "last_outfit_url": "https://images.unsplash.com/photo-1676591202058-06e785b38ffc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTd8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc1ODA5MzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
   "used_outfit_urls": [
     "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
     "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
     "https://images.pexels.com/photos/3025575/pexels-photo-3025575.png?auto=compress&cs=tinysrgb&w=900",
     "https://images.unsplash.com/photo-1700407524571-89de73aa0c54?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTZ8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3MjYzMjg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
     "https://images.unsplash.com/photo-1682678298343-ca6024559fed?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MjB8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3MzIxNDM2fDA&ixlib=rb-4.1.0&q=80&w=1080",
-    "https://images.unsplash.com/photo-1705798543441-37d6e3eb7ff3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTF8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc0OTQzNDJ8MA&ixlib=rb-4.1.0&q=80&w=1080"
+    "https://images.unsplash.com/photo-1705798543441-37d6e3eb7ff3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTF8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc0OTQzNDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+    "https://images.unsplash.com/photo-1676591202058-06e785b38ffc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTd8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc1ODA5MzV8MA&ixlib=rb-4.1.0&q=80&w=1080"
   ]
 }

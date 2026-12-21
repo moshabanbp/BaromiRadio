@@ -1,8 +1,8 @@
 {
-  "date": "December 20, 2026",
+  "date": "December 21, 2026",
   "yesterday_lesson": {
-    "topic": "Expressing 'That's why' with «واسه همین» (Vāse hamin)",
-    "summary": "Learned how to use the colloquial connector «واسه همین» (vāse hamin) to link cause and effect in daily Tehrani conversation, with examples like «بارون میاد، واسه همین خونه موندم»."
+    "topic": "Expressing Spoken Obligation with «باس» (Bās)",
+    "summary": "Learned the ultra-colloquial Tehrani contraction «باس» (bās) used instead of «باید» (bāyad) to express must/obligation in fast daily speech, as in «باس اینو بخری» (You must buy this)."
   },
   "covered_topics": [
     "Concessive Clause with «با اینکه» (Although / Even Though)",
@@ -19,9 +19,10 @@
     "Expressing Future Intention with «می‌خوام» (Mixhām)",
     "Expressing Ability with «می‌تونم» (Mitunam)",
     "Expressing Future Intention with «می‌خوام» (Mixhām)",
-    "Expressing 'That's why' with «واسه همین» (Vāse hamin)"
+    "Expressing 'That's why' with «واسه همین» (Vāse hamin)",
+    "Expressing Spoken Obligation with «باس» (Bās)"
   ],
-  "last_outfit_url": "https://images.unsplash.com/photo-1690149070485-d8098fb476fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTB8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3NzUzMDU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+  "last_outfit_url": "https://images.unsplash.com/photo-1775259174130-85d6a228f235?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTF8fHdvbWFuJTIwYmxhemVyJTIwdGFpbG9yZWQlMjB0cm91c2VycyUyMGNoaWMlMjBzbWFydCUyMGNhc3VhbCUyMG9mZmljZXxlbnwwfDF8fHwxNzk3ODM3NzY4fDA&ixlib=rb-4.1.0&q=80&w=1080",
   "used_outfit_urls": [
     "https://images.pexels.com/photos/40802027/pexels-photo-40802027.jpeg?auto=compress&cs=tinysrgb&w=900",
     "https://images.pexels.com/photos/18904225/pexels-photo-18904225.jpeg?auto=compress&cs=tinysrgb&w=900",
@@ -31,6 +32,7 @@
     "https://images.unsplash.com/photo-1705798543441-37d6e3eb7ff3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTF8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc0OTQzNDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
     "https://images.unsplash.com/photo-1676591202058-06e785b38ffc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTd8fHdvbWFuJTIwc3RydWN0dXJlZCUyMGNvYXQlMjB0dXJ0bGVuZWNrJTIwY2hpYyUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc1ODA5MzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
     "https://images.unsplash.com/photo-1561013171-93041ac469e3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8N3x8d29tYW4lMjB0cmVuY2glMjBjb2F0JTIwdW1icmVsbGElMjBzbWFydCUyMGNhc3VhbCUyMG9mZmljZSUyMHN0eWxlfGVufDB8MXx8fDE3OTc2NjY1MDl8MA&ixlib=rb-4.1.0&q=80&w=1080",
-    "https://images.unsplash.com/photo-1690149070485-d8098fb476fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTB8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3NzUzMDU3fDA&ixlib=rb-4.1.0&q=80&w=1080"
+    "https://images.unsplash.com/photo-1690149070485-d8098fb476fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTB8fHdvbWFuJTIwdHJlbmNoJTIwY29hdCUyMHVtYnJlbGxhJTIwc21hcnQlMjBjYXN1YWwlMjBvZmZpY2UlMjBzdHlsZXxlbnwwfDF8fHwxNzk3NzUzMDU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "https://images.unsplash.com/photo-1775259174130-85d6a228f235?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3wxMTYzMTQ5fDB8MXxzZWFyY2h8MTF8fHdvbWFuJTIwYmxhemVyJTIwdGFpbG9yZWQlMjB0cm91c2VycyUyMGNoaWMlMjBzbWFydCUyMGNhc3VhbCUyMG9mZmljZXxlbnwwfDF8fHwxNzk3ODM3NzY4fDA&ixlib=rb-4.1.0&q=80&w=1080"
   ]
 }
